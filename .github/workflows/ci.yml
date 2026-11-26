@@ -1,0 +1,57 @@
+name: Voice Hub CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  macos:
+    name: Voice Hub full test suite
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+      - name: Show tool versions
+        shell: bash
+        run: |
+          xcodebuild -version
+          swift --version
+          python3 --version
+      - name: Audit the source snapshot
+        shell: bash
+        run: python3 scripts/audit-public-tree.py
+      - name: Test shipped Python scripts
+        shell: bash
+        run: python3 -m unittest discover -s scripts/tests -v
+      - name: Run every Swift suite
+        shell: bash
+        working-directory: VoiceHub
+        run: swift test
+      - name: Build the app in a neutral directory and verify its signature
+        shell: bash
+        run: |
+          build_root="$(mktemp -d /private/tmp/voice-hub-ci.XXXXXXXX)"
+          git archive --format=tar HEAD | tar -xf - -C "$build_root"
+          cd "$build_root/VoiceHub"
+          ./build.sh
+          codesign --verify --deep --strict --verbose=2 "dist/Voice Hub.app"
+      - name: Source setup plan is non-downloading
+        shell: bash
+        run: VOICEHUB_MODELS_ROOT="$RUNNER_TEMP/models" ./scripts/bootstrap-models.sh --stt --plan

@@ -1,0 +1,640 @@
+/* Voice Hub — English (base). Keys are the English source strings. */
+
+/* Sections */
+"Text to Speech" = "Text to Speech";
+"Speech to Text" = "Speech to Text";
+"Models" = "Models";
+"Whisper large-v3" = "Whisper large-v3";
+"Verify / Repair" = "Verify / Repair";
+"Download 3.1 GB" = "Download 3.1 GB";
+"Model installer is unavailable in this build." = "Model installer is unavailable in this build.";
+"Downloading and verifying Whisper large-v3…" = "Downloading and verifying Whisper large-v3…";
+"Download finished, but model verification failed." = "Download finished, but model verification failed.";
+"Whisper large-v3 is ready." = "Whisper large-v3 is ready.";
+"Whisper installation failed: %@" = "Whisper installation failed: %@";
+"Audio (Local)" = "Audio (Local)";
+"Network Server" = "Network Server";
+"Interface" = "Interface";
+"Theme" = "Theme";
+"Standard" = "Standard";
+"Retro CRT" = "Retro CRT";
+"VOICE / SIGNAL" = "VOICE / SIGNAL";
+"WHISPER" = "WHISPER";
+"KOKORO" = "KOKORO";
+"PIPER" = "PIPER";
+"On" = "On";
+"Off" = "Off";
+"REC" = "REC";
+"PROCESSING" = "PROCESSING";
+"SPEAKING" = "SPEAKING";
+"PAUSED" = "PAUSED";
+"STANDBY" = "STANDBY";
+"Standby" = "Standby";
+"Processing" = "Processing";
+"Speaking" = "Speaking";
+
+/* TTS */
+"Speak Selection" = "Speak Selection";
+"Speak" = "Speak";
+"Type or paste text…" = "Type or paste text…";
+"Leave empty to speak selected text from any app" = "Leave empty to speak selected text from any app";
+"Preview this voice" = "Preview this voice";
+"Generating" = "Generating";
+"Playing" = "Playing";
+"Paused" = "Paused";
+
+/* STT */
+"Dictate" = "Dictate";
+"Stop & Transcribe" = "Stop & Transcribe";
+"Discard this recording" = "Discard this recording";
+"Copy Last" = "Copy Last";
+"Copied" = "Copied";
+"Copy last transcription to clipboard" = "Copy last transcription to clipboard";
+"Recent" = "Recent";
+"Copy an earlier transcription" = "Copy an earlier transcription";
+"Completion sound" = "Completion sound";
+"Play a short sound when a dictation finishes, needs a manual insert, or fails" = "Play a short sound when a dictation finishes, needs a manual insert, or fails";
+"Recording" = "Recording";
+"%lld in queue" = "%lld in queue";
+"Insert" = "Insert";
+"Insert this transcript into the current app" = "Insert this transcript into the current app";
+"Retry" = "Retry";
+"Cancel this transcription" = "Cancel this transcription";
+"Discard this transcript" = "Discard this transcript";
+"Failed" = "Failed";
+"Queued · %@" = "Queued · %@";
+"Transcribing · %@" = "Transcribing · %@";
+"Ready · %@" = "Ready · %@";
+"Ready to insert · %@" = "Ready to insert · %@";
+"Delivered · %@" = "Delivered · %@";
+"Cancelled" = "Cancelled";
+"Whisper is off — enable it in Settings → Models" = "Whisper is off — enable it in Settings → Models";
+"STT model + hotkey off" = "STT model + hotkey off";
+"%@ → dictation" = "%@ → dictation";
+"%@ is off — enable it in Settings → Models" = "%@ is off — enable it in Settings → Models";
+
+/* Settings rows */
+"Engine" = "Engine";
+"Voice" = "Voice";
+"Model" = "Model";
+"Language" = "Language";
+"Microphone" = "Microphone";
+"Speaker" = "Speaker";
+"Hotkey" = "Hotkey";
+"Server enabled" = "Server enabled";
+"Access" = "Access";
+"This Mac only" = "This Mac only";
+"Local network / VPN" = "Local network / VPN";
+"Local network (Wi-Fi/LAN)" = "Local network (Wi-Fi/LAN)";
+"Tailscale" = "Tailscale";
+"Access log" = "Access log";
+"Show access log" = "Show access log";
+"%d recent entries" = "%d recent entries";
+"Serves enabled models only to clients on this Mac. Enable Local network or Tailscale to allow other machines." = "Serves enabled models only to clients on this Mac. Enable Local network or Tailscale to allow other machines.";
+"Serves enabled models to allowed Local network or Tailscale clients — POST /stt and /tts." = "Serves enabled models to allowed Local network or Tailscale clients — POST /stt and /tts.";
+"Address" = "Address";
+"Port" = "Port";
+"Starting…" = "Starting…";
+"Resolving address…" = "Resolving address…";
+"Port unavailable: %@" = "Port unavailable: %@";
+"Off" = "Off";
+"Access token" = "Access token";
+"none (open)" = "none (open)";
+"Loopback only — other machines cannot connect." = "Loopback only — other machines cannot connect.";
+"Loopback only; callers must also send this token." = "Loopback only; callers must also send this token.";
+"Exposed on your network with NO token — any reachable machine can call it." = "Exposed on your network with NO token — any reachable machine can call it.";
+"Callers must send this token. /health stays open for discovery." = "Callers must send this token. /health stays open for discovery.";
+"Show in Dock (window)" = "Show in Dock (window)";
+"Speech to text" = "Speech to text";
+"Text to speech" = "Text to speech";
+"Automatic" = "Automatic";
+"System default" = "System default";
+"Saved device (not connected)" = "Saved device (not connected)";
+"Turbo (EN)" = "Turbo (EN)";
+"Multilingual" = "Multilingual";
+"Global key to start/stop dictation from anywhere" = "Global key to start/stop dictation from anywhere";
+"Press a key…  (Esc cancels)" = "Press a key…  (Esc cancels)";
+"Clear" = "Clear";
+"Serves enabled models only to clients on this Mac. Choose Local network / VPN to allow other machines." = "Serves enabled models only to clients on this Mac. Choose Local network / VPN to allow other machines.";
+"Serves enabled models to other machines on your local network or VPN — POST /stt and /tts." = "Serves enabled models to other machines on your local network or VPN — POST /stt and /tts.";
+"Mic for dictation and speaker for Speak — applies to this app only, not your Mac's system default. Automatic uses the machine's default device." = "Mic for dictation and speaker for Speak — applies to this app only, not your Mac's system default. Automatic uses the machine's default device.";
+"Run as a normal window (Dock icon) instead of menu-bar only, and choose the app language." = "Run as a normal window (Dock icon) instead of menu-bar only, and choose the app language.";
+"Language changes apply after relaunch." = "Language changes apply after relaunch.";
+"Relaunch" = "Relaunch";
+
+/* Language names */
+"System" = "System";
+"English" = "English";
+"Français" = "Français";
+"Spanish" = "Spanish";
+"French" = "French";
+
+/* Widget */
+"Transcribing…" = "Transcribing…";
+"Ready" = "Ready";
+"Stop" = "Stop";
+"Toggle Dictation" = "Toggle Dictation";
+"Start or stop Voice Hub dictation." = "Start or stop Voice Hub dictation.";
+"Dictation status and a one-tap Dictate button." = "Dictation status and a one-tap Dictate button.";
+
+/* Misc */
+"Quit" = "Quit";
+"resolving…" = "resolving…";
+
+/* Menu */
+"Open Voice Hub Window" = "Open Voice Hub Window";
+"Quit Voice Hub" = "Quit Voice Hub";
+"Window" = "Window";
+"Minimize" = "Minimize";
+"Close" = "Close";
+
+/* Notices & errors */
+"Hotkey off" = "Hotkey off";
+"%@ registered" = "%@ registered";
+"%@ registration failed (%@)" = "%@ registration failed (%@)";
+"Enable Whisper in Settings → Models to dictate" = "Enable Whisper in Settings → Models to dictate";
+"Microphone access denied. Enable it in System Settings → Privacy & Security → Microphone." = "Microphone access denied. Enable it in System Settings → Privacy & Security → Microphone.";
+"Microphone access denied. Enable Voice Hub in System Settings → Privacy & Security → Microphone." = "Microphone access denied. Enable Voice Hub in System Settings → Privacy & Security → Microphone.";
+"Recording failed — no usable microphone. Connect one, or pick a device in Settings → Speech to text." = "Recording failed — no usable microphone. Connect one, or pick a device in Settings → Speech to text.";
+"Selected microphone isn’t connected. Pick another in Settings → Speech to text." = "Selected microphone isn’t connected. Pick another in Settings → Speech to text.";
+"Couldn’t start the selected microphone. Pick another in Settings → Speech to text." = "Couldn’t start the selected microphone. Pick another in Settings → Speech to text.";
+"No transcription returned." = "No transcription returned.";
+"Transcript ready — %@" = "Transcript ready — %@";
+"Transcript ready — click Insert" = "Transcript ready — click Insert";
+"Couldn't insert — copied instead" = "Couldn't insert — copied instead";
+"Couldn't insert (%@) — copied to clipboard" = "Couldn't insert (%@) — copied to clipboard";
+"Speak Selection needs Accessibility permission." = "Speak Selection needs Accessibility permission.";
+"Speak Selection needs Automation permission for System Events." = "Speak Selection needs Automation permission for System Events.";
+"Open Accessibility Settings" = "Open Accessibility Settings";
+"Open Automation Settings" = "Open Automation Settings";
+"Couldn’t capture selected text. Try again, or paste text into Voice Hub." = "Couldn’t capture selected text. Try again, or paste text into Voice Hub.";
+"No text selected. Highlight text in another app, then Speak Selection." = "No text selected. Highlight text in another app, then Speak Selection.";
+
+"Selected speaker isn’t connected. Pick another in Settings → Text to speech." = "Selected speaker isn’t connected. Pick another in Settings → Text to speech.";
+"Enable Piper in Settings to use it." = "Enable Piper in Settings to use it.";
+"%@ synthesis failed." = "%@ synthesis failed.";
+"Couldn’t play to the selected speaker." = "Couldn’t play to the selected speaker.";
+"That voice isn’t available." = "That voice isn’t available.";
+"Preview failed for %@." = "Preview failed for %@.";
+"Piper synthesis failed." = "Piper synthesis failed.";
+
+"Recovered — click Insert" = "Recovered — click Insert";
+"Recovered, but Whisper is off" = "Recovered, but Whisper is off";
+"the original app is no longer available" = "the original app is no longer available";
+"%@ wouldn’t come to the front" = "%@ wouldn’t come to the front";
+"the page in %@ changed while you were dictating" = "the page in %@ changed while you were dictating";
+"no text field is focused in %@" = "no text field is focused in %@";
+"a different %@ window is in front" = "a different %@ window is in front";
+"Verify before inserting" = "Verify before inserting";
+"Only auto-insert when the original app, window and text field are confirmed. Otherwise hold the transcript and offer Insert. Turn off to always paste." = "Only auto-insert when the original app, window and text field are confirmed. Otherwise hold the transcript and offer Insert. Turn off to always paste.";
+"focus moved elsewhere in %@" = "focus moved elsewhere in %@";
+
+/* Settings form (S56 UI pass) */
+"Back" = "Back";
+"Settings" = "Settings";
+"Speech to text · model not downloaded" = "Speech to text · model not downloaded";
+"Whisper large-v3 model" = "Whisper large-v3 model";
+"Text to speech · model not downloaded" = "Text to speech · model not downloaded";
+"Kokoro read-aloud model" = "Kokoro read-aloud model";
+"Download 354 MB" = "Download 354 MB";
+"Kokoro isn't downloaded. Download it in Settings → Models." = "Kokoro isn't downloaded. Download it in Settings → Models.";
+"Dictation language" = "Dictation language";
+"Dictation shortcut" = "Dictation shortcut";
+"Play a sound when dictation finishes" = "Play a sound when dictation finishes";
+"With verification on, text is inserted automatically only when the app, window and text field you started in are still in front. Otherwise Voice Hub keeps the transcript and offers Insert." = "With verification on, text is inserted automatically only when the app, window and text field you started in are still in front. Otherwise Voice Hub keeps the transcript and offers Insert.";
+"Audio Devices" = "Audio Devices";
+"Applies to Voice Hub only; your Mac's default devices are not changed." = "Applies to Voice Hub only; your Mac's default devices are not changed.";
+"Enable local API" = "Enable local API";
+"Local API Server" = "Local API Server";
+"Install" = "Install";
+"Linked to this app. Voice Hub made it by itself; you can remove it." = "Linked to this app. Voice Hub made it by itself; you can remove it.";
+"Runs another copy of Voice Hub. Install links this copy instead." = "Runs another copy of Voice Hub. Install links this copy instead.";
+"Points to a copy of Voice Hub that is gone. Voice Hub fixes it at its next launch, or click Install." = "Points to a copy of Voice Hub that is gone. Voice Hub fixes it at its next launch, or click Install.";
+"You removed it, so Voice Hub leaves it removed. Install puts it back." = "You removed it, so Voice Hub leaves it removed. Install puts it back.";
+"Not linked yet. Voice Hub links it when it starts, or click Install." = "Not linked yet. Voice Hub links it when it starts, or click Install.";
+"Another program's file is there. Voice Hub leaves it alone; move it away to use this command." = "Another program's file is there. Voice Hub leaves it alone; move it away to use this command.";
+"This build has no bundled command to link." = "This build has no bundled command to link.";
+"Could not change the link. Check the permissions of ~/.local/bin." = "Could not change the link. Check the permissions of ~/.local/bin.";
+"If your shell can't find voice-hub, add ~/.local/bin to your PATH." = "If your shell can't find voice-hub, add ~/.local/bin to your PATH.";
+"None (open)" = "None (open)";
+"Show in Dock" = "Show in Dock";
+"Show in menu bar" = "Show in menu bar";
+"At least one stays on. If both would be off, the other turns back on." = "At least one stays on. If both would be off, the other turns back on.";
+"App language" = "App language";
+"Couldn’t paste automatically. The text is on your clipboard: press ⌘V. To paste for you, Voice Hub needs Accessibility and Automation in Privacy & Security." = "Couldn’t paste automatically. The text is on your clipboard: press ⌘V. To paste for you, Voice Hub needs Accessibility and Automation in Privacy & Security.";
+
+/* App polish */
+"Colour menu-bar icon" = "Colour menu-bar icon";
+"Storage" = "Storage";
+"Clear history" = "Clear history";
+"Clear history?" = "Clear history?";
+"Cancel" = "Cancel";
+"Could not clear history" = "Could not clear history";
+"This removes recent transcripts only. Recordings and models are kept." = "This removes recent transcripts only. Recordings and models are kept.";
+"Transcript history and app support, excluding models." = "Transcript history and app support, excluding models.";
+
+/* Updates (manual check) */
+"Version" = "Version";
+
+/* Localized appearance controls (released kit policy) */
+"Appearance" = "Appearance";
+"Accent colour" = "Accent colour";
+"App colour" = "App colour";
+"System accent" = "System accent";
+"CRT refresh sweep" = "CRT refresh sweep";
+"The standard macOS look." = "The standard macOS look.";
+"Neon CRT: dark glass, grid, scanlines, pixel headings." = "Neon CRT: dark glass, grid, scanlines, pixel headings.";
+"Retro CRT always uses Voice Hub's colour." = "Retro CRT always uses Voice Hub's colour.";
+"Switches, buttons and pickers use Voice Hub's colour." = "Switches, buttons and pickers use Voice Hub's colour.";
+"Follows the accent colour in System Settings › Appearance." = "Follows the accent colour in System Settings › Appearance.";
+"Off while Reduce Motion is on in System Settings › Accessibility › Display." = "Off while Reduce Motion is on in System Settings › Accessibility › Display.";
+"A slow scan band drifts down the window, like an old CRT refreshing." = "A slow scan band drifts down the window, like an old CRT refreshing.";
+"Only in the Retro CRT theme." = "Only in the Retro CRT theme.";
+
+/* Desktop window and Settings directory */
+"Display" = "Display";
+"Local API" = "Local API";
+"Agents" = "Agents";
+"About" = "About";
+"Command-line tool" = "Command-line tool";
+"Dashboard" = "Dashboard";
+"Open window" = "Open window";
+"Recent transcripts" = "Recent transcripts";
+"No recent transcripts" = "No recent transcripts";
+"Version %@" = "Version %@";
+"Use voice-hub --help for commands and --json for machine-readable output." = "Use voice-hub --help for commands and --json for machine-readable output.";
+"Local dictation and read-aloud, powered by Whisper and Kokoro." = "Local dictation and read-aloud, powered by Whisper and Kokoro.";
+"Dock, menu bar and window are independent. Reopen Voice Hub or run voice-hub app open to show the window." = "Dock, menu bar and window are independent. Reopen Voice Hub or run voice-hub app open to show the window.";
+"Check for Updates" = "Check for Updates";
+"This is a local build. It is updated from source, not from GitHub releases." = "This is a local build. It is updated from source, not from GitHub releases.";
+"Updates" = "Updates";
+"Voice Hub checks GitHub for updates only when you click Check for Updates or run voice-hub update check. It never downloads or installs anything by itself." = "Voice Hub checks GitHub for updates only when you click Check for Updates or run voice-hub update check. It never downloads or installs anything by itself.";
+"Not checked yet" = "Not checked yet";
+"Voice Hub is up to date." = "Voice Hub is up to date.";
+"Version %@ is available." = "Version %@ is available.";
+"Open Download Page" = "Open Download Page";
+"No published release found yet." = "No published release found yet.";
+"Couldn’t reach GitHub. Try again later." = "Couldn’t reach GitHub. Try again later.";
+
+/* Round 4: Piper voices, Macros */
+"Other" = "Other";
+"Macros" = "Macros";
+"Start/stop dictation" = "Start/stop dictation";
+"Read selected text aloud" = "Read selected text aloud";
+"Pause/resume speech" = "Pause/resume speech";
+"Stop speech" = "Stop speech";
+"Add" = "Add";
+"Press keys…" = "Press keys…";
+"Clear this shortcut" = "Clear this shortcut";
+"Press the keys to use. Esc cancels." = "Press the keys to use. Esc cancels.";
+"Add ⌘, ⌥ or ⌃. A plain key would stop you typing it." = "Add ⌘, ⌥ or ⌃. A plain key would stop you typing it.";
+"That is a standard macOS shortcut. Pick another." = "That is a standard macOS shortcut. Pick another.";
+"%@ is also used by %@." = "%@ is also used by %@.";
+"%@ is already used by another app or macOS." = "%@ is already used by another app or macOS.";
+"%@ could not be turned on (error %@)." = "%@ could not be turned on (error %@).";
+"Off while Whisper is off." = "Off while Whisper is off.";
+"No dictation shortcut — add one in Settings → Speech to text" = "No dictation shortcut — add one in Settings → Speech to text";
+"Shortcuts work in any app. Click a slot, then press the keys. Mouse buttons that send key presses work too." = "Shortcuts work in any app. Click a slot, then press the keys. Mouse buttons that send key presses work too.";
+
+/* ==== vh-agent-cli WP-A: core control ==== */
+
+
+/* ==== vh-agent-cli WP-B: keys and network ==== */
+"API keys" = "API keys";
+"Create key…" = "Create key…";
+"Other devices need a key. Apps on this Mac don't." = "Other devices need a key. Apps on this Mac don't.";
+"Other devices send one of these keys." = "Other devices send one of these keys.";
+"Require a key from this Mac too" = "Require a key from this Mac too";
+"Guards against other accounts on this Mac and casual scripts, not against software running as you: it can use the voice-hub command." = "Guards against other accounts on this Mac and casual scripts, not against software running as you: it can use the voice-hub command.";
+"Other devices must send an API key. /health stays open for discovery." = "Other devices must send an API key. /health stays open for discovery.";
+"Only this Mac can connect, and it must send an API key." = "Only this Mac can connect, and it must send an API key.";
+"Only this Mac can connect. Apps on this Mac need no key." = "Only this Mac can connect. Apps on this Mac need no key.";
+"Never" = "Never";
+"In 30 days" = "In 30 days";
+"In 90 days" = "In 90 days";
+"In 1 year" = "In 1 year";
+"Revoke" = "Revoke";
+"Revoke %@?" = "Revoke %@?";
+"Anything using this key loses access right away. Your other keys keep working." = "Anything using this key loses access right away. Your other keys keep working.";
+"Could not revoke the key" = "Could not revoke the key";
+"Key name" = "Key name";
+"Expires" = "Expires";
+"Create" = "Create";
+"Letters, digits, dots, dashes and underscores." = "Letters, digits, dots, dashes and underscores.";
+"New key for %@" = "New key for %@";
+"Copy" = "Copy";
+"Copy it now. Voice Hub keeps only a fingerprint and can't show it again." = "Copy it now. Voice Hub keeps only a fingerprint and can't show it again.";
+"Done" = "Done";
+"Could not create the key." = "Could not create the key.";
+"Could not revoke the key." = "Could not revoke the key.";
+"Use 1 to 64 letters, digits, dots, dashes or underscores." = "Use 1 to 64 letters, digits, dots, dashes or underscores.";
+"A key with this name already exists." = "A key with this name already exists.";
+"Choose Speech to text, Text to speech, or both." = "Choose Speech to text, Text to speech, or both.";
+"The expiry date is in the past." = "The expiry date is in the past.";
+"That key no longer exists." = "That key no longer exists.";
+"This key comes from VOICEHUB_SERVER_TOKEN and lasts until Voice Hub quits." = "This key comes from VOICEHUB_SERVER_TOKEN and lasts until Voice Hub quits.";
+"Could not save the key. Try again." = "Could not save the key. Try again.";
+"Expired %@" = "Expired %@";
+"Expires %@" = "Expires %@";
+"No expiry" = "No expiry";
+"Last used %@" = "Last used %@";
+"Never used" = "Never used";
+"Imported from the old access token" = "Imported from the old access token";
+"From VOICEHUB_SERVER_TOKEN, this launch only" = "From VOICEHUB_SERVER_TOKEN, this launch only";
+
+
+/* ==== vh-agent-cli WP-C: models ==== */
+"Whisper large-v3-turbo model (optional)" = "Whisper large-v3-turbo model (optional)";
+"Download 1.6 GB" = "Download 1.6 GB";
+"Verify" = "Verify";
+"Repair" = "Repair";
+"Faster and slightly less accurate. Large-v3 stays the default." = "Faster and slightly less accurate. Large-v3 stays the default.";
+"%@ (not downloaded)" = "%@ (not downloaded)";
+"%@ isn't downloaded. Download it in Settings → Models, or choose another model in Settings → Speech to Text." = "%@ isn't downloaded. Download it in Settings → Models, or choose another model in Settings → Speech to Text.";
+"Checking %@…" = "Checking %@…";
+"Downloading and verifying %@…" = "Downloading and verifying %@…";
+"%@ is ready." = "%@ is ready.";
+"%@ verified." = "%@ verified.";
+"%@ was removed." = "%@ was removed.";
+"%@ installation failed: %@" = "%@ installation failed: %@";
+"%@ is missing. Click Repair to download it again." = "%@ is missing. Click Repair to download it again.";
+"%@ has the wrong size. Click Repair to download it again." = "%@ has the wrong size. Click Repair to download it again.";
+"%@ is damaged (SHA-256 mismatch). Click Repair to download it again." = "%@ is damaged (SHA-256 mismatch). Click Repair to download it again.";
+"%@ could not be read." = "%@ could not be read.";
+"%@ ships inside the app, so it can't be downloaded or repaired." = "%@ ships inside the app, so it can't be downloaded or repaired.";
+"This copy of Voice Hub reads its models from inside the app, so it can't download %@." = "This copy of Voice Hub reads its models from inside the app, so it can't download %@.";
+
+
+/* ==== vh-agent-cli WP-D1: settings ==== */
+"Speed" = "Speed";
+"Applies to Speak, Speak Selection, the read-selection shortcut and voice previews." = "Applies to Speak, Speak Selection, the read-selection shortcut and voice previews.";
+"Also copy each transcript to the clipboard" = "Also copy each transcript to the clipboard";
+
+
+/* ==== vh-agent-cli WP-D2: dictation, history, doctor ==== */
+"The Whisper model is gone, so the recording was stopped and kept. Download a model, then retry it." = "The Whisper model is gone, so the recording was stopped and kept. Download a model, then retry it.";
+"Couldn’t save this transcript to Recent. The recording and transcript are kept: free some disk space, then retry." = "Couldn’t save this transcript to Recent. The recording and transcript are kept: free some disk space, then retry.";
+"Recent only" = "Recent only";
+
+"Auto-detect" = "Auto-detect";
+
+"Speech models missing — download in Settings" = "Speech models missing — download in Settings";
+
+/* Downloadable speech models */
+"Whisper base model (optional)" = "Whisper base model (optional)";
+"Whisper small model (optional)" = "Whisper small model (optional)";
+"Whisper medium model (optional)" = "Whisper medium model (optional)";
+"Piper LJ Speech voice (optional)" = "Piper LJ Speech voice (optional)";
+"Download 148 MB" = "Download 148 MB";
+"Download 488 MB" = "Download 488 MB";
+"Download 1.5 GB" = "Download 1.5 GB";
+"Download 114 MB" = "Download 114 MB";
+"Text to speech · download the voice first" = "Text to speech · download the voice first";
+"Downloads never change the selected model or engine. Large-v3 stays the default. Piper's engine is built in; only its voice is downloaded." = "Downloads never change the selected model or engine. Large-v3 stays the default. Piper's engine is built in; only its voice is downloaded.";
+"Delete model?" = "Delete model?";
+"This deletes the downloaded model files. The selection is kept; you can download them again." = "This deletes the downloaded model files. The selection is kept; you can download them again.";
+"Edit" = "Edit";
+"Undo" = "Undo";
+"Redo" = "Redo";
+"Cut" = "Cut";
+"Paste" = "Paste";
+"Select All" = "Select All";
+"Capture failed — check microphone." = "Capture failed — check microphone.";
+"Kokoro is still reading something else. Press Stop, then try again." = "Kokoro is still reading something else. Press Stop, then try again.";
+"Kokoro took too long and was stopped. Try a shorter text." = "Kokoro took too long and was stopped. Try a shorter text.";
+"Kokoro couldn’t read that aloud. See Diagnostics for details." = "Kokoro couldn’t read that aloud. See Diagnostics for details.";
+
+/* Speech servers: Settings > Models > Speech engine (#54, #80) */
+"Speech servers" = "Speech servers";
+"Speech server" = "Speech server";
+"Add a server" = "Add a server";
+"Add…" = "Add…";
+"New server" = "New server";
+"Edit server" = "Edit server";
+"Name" = "Name";
+"Server's own name" = "Server's own name";
+"Optional. Empty uses the name the server reports." = "Optional. Empty uses the name the server reports.";
+"Check" = "Check";
+"Move up" = "Move up";
+"Move down" = "Move down";
+"Ask this server sooner" = "Ask this server sooner";
+"Ask this server later" = "Ask this server later";
+"No address" = "No address";
+"The servers are asked in this order. If none can do it, this Mac's models take over at once." = "The servers are asked in this order. If none can do it, this Mac's models take over at once.";
+"Press Connect to check this server." = "Press Connect to check this server.";
+"Asking the server. This takes 2 seconds at most when it is offline." = "Asking the server. This takes 2 seconds at most when it is offline.";
+"Speech to text and read-aloud run on this server." = "Speech to text and read-aloud run on this server.";
+"Read-aloud is off on this server, so the next one or this Mac reads aloud." = "Read-aloud is off on this server, so the next one or this Mac reads aloud.";
+"Whisper is off on this server, so the next one or this Mac transcribes." = "Whisper is off on this server, so the next one or this Mac transcribes.";
+"No speech engine is on on this server, so the next one or this Mac does the work." = "No speech engine is on on this server, so the next one or this Mac does the work.";
+"Can't reach this server. The next one or this Mac's models are used." = "Can't reach this server. The next one or this Mac's models are used.";
+"This server didn't answer in time. The next one or this Mac's models are used." = "This server didn't answer in time. The next one or this Mac's models are used.";
+"This server refused this Mac. Check its address and network switches." = "This server refused this Mac. Check its address and network switches.";
+"This server answered with an error. The next one or this Mac's models are used." = "This server answered with an error. The next one or this Mac's models are used.";
+"This Mac's copy of Voice Hub blocked the connection (App Transport Security, error -1022), so nothing reached the server. The app needs a fixed build; the server is not at fault. This Mac's models are used." = "This Mac's copy of Voice Hub blocked the connection (App Transport Security, error -1022), so nothing reached the server. The app needs a fixed build; the server is not at fault. This Mac's models are used.";
+"Enter the server's IP address." = "Enter the server's IP address.";
+"The list is full. Remove a server first." = "The list is full. Remove a server first.";
+"Speech engine" = "Speech engine";
+"Run speech on" = "Run speech on";
+"This Mac" = "This Mac";
+"This Mac (backup)" = "This Mac (backup)";
+"Dictation and read-aloud use this Mac's models." = "Dictation and read-aloud use this Mac's models.";
+"IP address" = "IP address";
+"Saved" = "Saved";
+"Remove" = "Remove";
+"Saved server list" = "Saved server list";
+"The saved server list could not be read. It was kept as it is, and speech runs on this Mac. Reset the list to start a new one." = "The saved server list could not be read. It was kept as it is, and speech runs on this Mac. Reset the list to start a new one.";
+"Reset list" = "Reset list";
+"Replace the unreadable list with an empty one" = "Replace the unreadable list with an empty one";
+"Connect" = "Connect";
+"Not set up" = "Not set up";
+"Not checked" = "Not checked";
+"Checking…" = "Checking…";
+"Offline" = "Offline";
+"Bad key" = "Bad key";
+"Use the numeric IP address, like 100.64.0.7. Names don't work." = "Use the numeric IP address, like 100.64.0.7. Names don't work.";
+"Use a port from 1024 to 65535." = "Use a port from 1024 to 65535.";
+
+/* Speech server routing (#52, #80) */
+"No speech server is available and the Whisper model isn't installed here. The recording is kept; retry when a server is back, or download a model." = "No speech server is available and the Whisper model isn't installed here. The recording is kept; retry when a server is back, or download a model.";
+
+/* Speech server read-aloud gate (#62, #80) */
+"No speech server is available and Kokoro isn't installed here. Try again when a server is back, or download Kokoro in Settings → Models." = "No speech server is available and Kokoro isn't installed here. Try again when a server is back, or download Kokoro in Settings → Models.";
+"No speech server is available and Piper isn't installed here. Try again when a server is back, or download Piper in Settings → Models." = "No speech server is available and Piper isn't installed here. Try again when a server is back, or download Piper in Settings → Models.";
+
+/* Speech servers: popover speech line, Dashboard origin and backup count (#55, #80) */
+"Speech: %@" = "Speech: %@";
+"on %@" = "on %@";
+"on a speech server" = "on a speech server";
+"Speech: This Mac (backup)" = "Speech: This Mac (backup)";
+"Speech: Offline" = "Speech: Offline";
+"Speech: This Mac" = "Speech: This Mac";
+"Speech: Servers (unconfirmed)" = "Speech: Servers (unconfirmed)";
+"on this Mac" = "on this Mac";
+"Backup (this Mac) used for speech in the last 7 days: %@" = "Backup (this Mac) used for speech in the last 7 days: %@";
+"That text is too long to read aloud (over 1,000,000 characters)." = "That text is too long to read aloud (over 1,000,000 characters).";
+"Voice Hub couldn’t read that text aloud. See Diagnostics for details." = "Voice Hub couldn’t read that text aloud. See Diagnostics for details.";
+"Voice Hub stopped reading after part %lld of %lld. See Diagnostics for details." = "Voice Hub stopped reading after part %lld of %lld. See Diagnostics for details.";
+
+/* Speech servers: path rules (#80 PR 3) */
+"Local network" = "Local network";
+"Typed address" = "Typed address";
+"%@ %@: %@" = "%@ %@: %@";
+"%@: %@, using %@" = "%@: %@, using %@";
+"%@ (%@ s)" = "%@ (%@ s)";
+"no answer" = "no answer";
+"sharing is off" = "sharing is off";
+"key refused" = "key refused";
+"a different device answers" = "a different device answers";
+"blocked on this Mac" = "blocked on this Mac";
+"not confirmed" = "not confirmed";
+"No answer" = "No answer";
+"A different device answers here" = "A different device answers here";
+"Tailscale is off on this Mac" = "Tailscale is off on this Mac";
+"This Mac blocked the connection" = "This Mac blocked the connection";
+"Can't confirm this is %@. If it was downgraded, update Voice Hub there." = "Can't confirm this is %@. If it was downgraded, update Voice Hub there.";
+"Key refused at %@. The key was revoked, or another server answers at this address." = "Key refused at %@. The key was revoked, or another server answers at this address.";
+"Key refused" = "Key refused";
+"Key refused: revoked" = "Key refused: revoked";
+"Key refused: expired" = "Key refused: expired";
+"Key refused: no speech-to-text or read-aloud access" = "Key refused: no speech-to-text or read-aloud access";
+"Local network sharing is off on %@" = "Local network sharing is off on %@";
+"Tailscale sharing is off on %@" = "Tailscale sharing is off on %@";
+"On %@, create a key first." = "On %@, create a key first.";
+"On %@ run: voice-hub --yes network lan on" = "On %@ run: voice-hub --yes network lan on";
+"On %@ run: voice-hub --yes network tailscale on" = "On %@ run: voice-hub --yes network tailscale on";
+"On %@, turn on Local network in Settings → Local API." = "On %@, turn on Local network in Settings → Local API.";
+"On %@, turn on Tailscale in Settings → Local API." = "On %@, turn on Tailscale in Settings → Local API.";
+"Can't reach %@." = "Can't reach %@.";
+"Can't reach %@. Tried, in order: %@" = "Can't reach %@. Tried, in order: %@";
+"Local network sharing is off on this server. On the server run: voice-hub --yes network lan on" = "Local network sharing is off on this server. On the server run: voice-hub --yes network lan on";
+"Tailscale sharing is off on this server. On the server run: voice-hub --yes network tailscale on" = "Tailscale sharing is off on this server. On the server run: voice-hub --yes network tailscale on";
+
+/* Pairing codes (#96) */
+"the server" = "the server";
+"%@ made a key for %@ that this Mac didn't keep. Remove it there: voice-hub --yes keys revoke %@" = "%@ made a key for %@ that this Mac didn't keep. Remove it there: voice-hub --yes keys revoke %@";
+"Type the 8-character code that %@ shows." = "Type the 8-character code that %@ shows.";
+"%@ is already added. Pair it again? Its key on this Mac is replaced." = "%@ is already added. Pair it again? Its key on this Mac is replaced.";
+"Wrong code. %lld tries left." = "Wrong code. %lld tries left.";
+"Wrong code. That code is closed now. On %@ run %@ again." = "Wrong code. That code is closed now. On %@ run %@ again.";
+"That code was used or has expired. On %@ run %@ again." = "That code was used or has expired. On %@ run %@ again.";
+"%@ isn't waiting for a device. On %@ run: %@" = "%@ isn't waiting for a device. On %@ run: %@";
+"%@ runs an older Voice Hub without pairing codes. Update it, or use a key instead." = "%@ runs an older Voice Hub without pairing codes. Update it, or use a key instead.";
+"Pairing didn't finish: %@ may have made the key, but this Mac didn't get it. Nothing was added. On %@ run: voice-hub --yes pair %@" = "Pairing didn't finish: %@ may have made the key, but this Mac didn't get it. Nothing was added. On %@ run: voice-hub --yes pair %@";
+"Couldn't save the key in this Mac's Keychain. Nothing was added. Connect tries again." = "Couldn't save the key in this Mac's Keychain. Nothing was added. Connect tries again.";
+"This server is already in the list as %@. Nothing was added." = "This server is already in the list as %@. Nothing was added.";
+"Check the address and port. Nothing was sent." = "Check the address and port. Nothing was sent.";
+"Tailscale sharing is off on %@. On %@ run: voice-hub --yes network tailscale on" = "Tailscale sharing is off on %@. On %@ run: voice-hub --yes network tailscale on";
+"Local network sharing is off on %@. On %@ run: voice-hub --yes network lan on" = "Local network sharing is off on %@. On %@ run: voice-hub --yes network lan on";
+"A different device answers at %@. Nothing was added." = "A different device answers at %@. Nothing was added.";
+"Can't confirm %@: it answered, but not as the server this code belongs to. Nothing was added." = "Can't confirm %@: it answered, but not as the server this code belongs to. Nothing was added.";
+"This Mac refused to connect over plain HTTP. Nothing was sent." = "This Mac refused to connect over plain HTTP. Nothing was sent.";
+"No answer from %@. Check the address, or that Tailscale is on." = "No answer from %@. Check the address, or that Tailscale is on.";
+"No answer from %@. Check the address. A server with no paired device stays closed until voice-hub pair runs there." = "No answer from %@. Check the address. A server with no paired device stays closed until voice-hub pair runs there.";
+"No server yet. Add one with the pairing code its server shows." = "No server yet. Add one with the pairing code its server shows.";
+"On the server, run %@. It shows a one-time code to type here." = "On the server, run %@. It shows a one-time code to type here.";
+"Use each server's numeric address (LAN or Tailscale) and its Voice Hub port. Each server's key stays in this Mac's Keychain only." = "Use each server's numeric address (LAN or Tailscale) and its Voice Hub port. Each server's key stays in this Mac's Keychain only.";
+"Pair again…" = "Pair again…";
+"Pair again" = "Pair again";
+"Get a new key from the server with a one-time code" = "Get a new key from the server with a one-time code";
+"Pairing link" = "Pairing link";
+"This pairing link can't be used. On the server run voice-hub pair again." = "This pairing link can't be used. On the server run voice-hub pair again.";
+"Pair with %@" = "Pair with %@";
+"On the server" = "On the server";
+"Linux: run this in a terminal. Mac: Settings → Local API → Add a device…, named %@." = "Linux: run this in a terminal. Mac: Settings → Local API → Add a device…, named %@.";
+"Pairing code" = "Pairing code";
+"Type the code it shows. It works once, for 5 minutes." = "Type the code it shows. It works once, for 5 minutes.";
+"Use a key instead" = "Use a key instead";
+"For an older server, or a key made with voice-hub keys create" = "For an older server, or a key made with voice-hub keys create";
+"Key" = "Key";
+"Saved in the Keychain. Paste a new key to replace it." = "Saved in the Keychain. Paste a new key to replace it.";
+"A key made with voice-hub keys create on the server (starts with vhk_)." = "A key made with voice-hub keys create on the server (starts with vhk_).";
+"Remove key" = "Remove key";
+"Remove the key from the Keychain" = "Remove the key from the Keychain";
+"Use a pairing code" = "Use a pairing code";
+"Remove this server and its key from this Mac" = "Remove this server and its key from this Mac";
+"Paste a key made with voice-hub keys create on the server." = "Paste a key made with voice-hub keys create on the server.";
+"That isn't a usable key. Paste it again without spaces." = "That isn't a usable key. Paste it again without spaces.";
+"Couldn't save the key in this Mac's Keychain." = "Couldn't save the key in this Mac's Keychain.";
+
+/* Pairing codes (#96) */
+"Closed: no device is paired yet." = "Closed: no device is paired yet.";
+"Local network and Tailscale stay closed until you pair a device. Only this Mac can connect." = "Local network and Tailscale stay closed until you pair a device. Only this Mac can connect.";
+"Devices" = "Devices";
+"Pair a device to let it use this Mac's speech. It gets its own key." = "Pair a device to let it use this Mac's speech. It gets its own key.";
+"Add a device…" = "Add a device…";
+"Device name" = "Device name";
+"Allowed: speech-to-text and read-aloud. Letters, digits, dots, dashes and underscores." = "Allowed: speech-to-text and read-aloud. Letters, digits, dots, dashes and underscores.";
+"The other device types the code, or opens the link." = "The other device types the code, or opens the link.";
+"Show pairing code" = "Show pairing code";
+"Pairing code for %@" = "Pairing code for %@";
+"works once · %@ left" = "works once · %@ left";
+"On the other Mac: Voice Hub → Settings → Models → Add a server…, type this Mac's address and the code. Or send it the link; treat it like a password until it is used." = "On the other Mac: Voice Hub → Settings → Models → Add a server…, type this Mac's address and the code. Or send it the link; treat it like a password until it is used.";
+"Copy link" = "Copy link";
+"Ends the code. Nothing was created." = "Ends the code. Nothing was created.";
+"%@ is paired." = "%@ is paired.";
+"The code has expired. Nothing was created." = "The code has expired. Nothing was created.";
+"The code was closed after 5 wrong tries. Nothing was created." = "The code was closed after 5 wrong tries. Nothing was created.";
+"A newer pairing code took this one's place. It no longer works." = "A newer pairing code took this one's place. It no longer works.";
+"New code" = "New code";
+"%@ is already paired. Pair it again? Its current key stops working when the new code is used." = "%@ is already paired. Pair it again? Its current key stops working when the new code is used.";
+"Neither Local network nor Tailscale is on, so no device can reach this Mac. Turn one on first." = "Neither Local network nor Tailscale is on, so no device can reach this Mac. Turn one on first.";
+"Couldn't start pairing. Nothing was created." = "Couldn't start pairing. Nothing was created.";
+
+/* Pairing codes (#96) */
+"Found on this network" = "Found on this network";
+"Voice Hub can't look on the local network. Allow it in System Settings → Privacy & Security → Local Network, or type an address." = "Voice Hub can't look on the local network. Allow it in System Settings → Privacy & Security → Local Network, or type an address.";
+"Nothing found on this network. Servers show up here when Local network sharing is on. You can still type a Tailscale or LAN address." = "Nothing found on this network. Servers show up here when Local network sharing is on. You can still type a Tailscale or LAN address.";
+"Looking on this network…" = "Looking on this network…";
+"Found on this network · waiting for a device" = "Found on this network · waiting for a device";
+"Already added" = "Already added";
+"Picked" = "Picked";
+
+/* Pairing codes (#96) */
+"Until you add a server, " = "Until you add a server, ";
+"If none answers, " = "If none answers, ";
+"this Mac does both: speech-to-text (%@), read-aloud (%@)." = "this Mac does both: speech-to-text (%@), read-aloud (%@).";
+"this Mac does speech-to-text (%@). Read-aloud has no voice on this Mac, so it fails when no server answers." = "this Mac does speech-to-text (%@). Read-aloud has no voice on this Mac, so it fails when no server answers.";
+"this Mac does read-aloud (%@). Speech-to-text has no model on this Mac, so it fails when no server answers." = "this Mac does read-aloud (%@). Speech-to-text has no model on this Mac, so it fails when no server answers.";
+"speech doesn't work: this Mac has no speech model." = "speech doesn't work: this Mac has no speech model.";
+"from the server" = "from the server";
+"found on this network" = "found on this network";
+"typed" = "typed";
+"%@ can't use speech on this Mac any more. Apps using that key stop at their next request. This can't be undone. To allow it again, add a device." = "%@ can't use speech on this Mac any more. Apps using that key stop at their next request. This can't be undone. To allow it again, add a device.";
+"This is the last key, so Local network and Tailscale close until you add a device." = "This is the last key, so Local network and Tailscale close until you add a device.";
+"%@ over Local network" = "%@ over Local network";
+"%@ over Tailscale" = "%@ over Tailscale";
+"The saved server list can't be read any more. Nothing was changed." = "The saved server list can't be read any more. Nothing was changed.";
+"Too long: at most %lld characters." = "Too long: at most %lld characters.";
+"Couldn't save the name. It stays %@." = "Couldn't save the name. It stays %@.";
+"Voice Hub on %@ doesn't report its addresses yet, so no other address can be added. Update Voice Hub there." = "Voice Hub on %@ doesn't report its addresses yet, so no other address can be added. Update Voice Hub there.";
+"Couldn't save the address. Nothing was changed." = "Couldn't save the address. Nothing was changed.";
+"Couldn't remove the address. Nothing was changed." = "Couldn't remove the address. Nothing was changed.";
+"Couldn't remove %@. Nothing was changed." = "Couldn't remove %@. Nothing was changed.";
+"Details" = "Details";
+"Addresses, key and name" = "Addresses, key and name";
+"Remove %@?" = "Remove %@?";
+"This Mac forgets its key. To stop the key working, also run on %@: voice-hub keys revoke %@ --yes" = "This Mac forgets its key. To stop the key working, also run on %@: voice-hub keys revoke %@ --yes";
+"This Mac forgets its key. Its name on %@ is not known here: to stop the key working, find it there with voice-hub keys list, then run voice-hub keys revoke <name> --yes" = "This Mac forgets its key. Its name on %@ is not known here: to stop the key working, find it there with voice-hub keys list, then run voice-hub keys revoke <name> --yes";
+"Download in Models" = "Download in Models";
+"The models are listed below on this page" = "The models are listed below on this page";
+"Add an address" = "Add an address";
+"Older server" = "Older server";
+"Voice Hub on %@ doesn't report its addresses yet, so this Mac uses only this one. Update Voice Hub there to use the local network and Tailscale automatically." = "Voice Hub on %@ doesn't report its addresses yet, so this Mac uses only this one. Update Voice Hub there to use the local network and Tailscale automatically.";
+"Saved in this Mac's Keychain" = "Saved in this Mac's Keychain";
+"No key: this Mac has no key for %@, or can't read it from the Keychain. Speech skips this server." = "No key: this Mac has no key for %@, or can't read it from the Keychain. Speech skips this server.";
+"Name on this Mac" = "Name on this Mac";
+"Save" = "Save";
+"Empty = the server's own name (%@)." = "Empty = the server's own name (%@).";
+"Another server is already called %@. Both will show that name; they stay separate." = "Another server is already called %@. Both will show that name; they stay separate.";
+
+/* Pairing codes (#96) */
+"Enter the server's IP address and the pairing code it shows, then press Connect." = "Enter the server's IP address and the pairing code it shows, then press Connect.";
+"This Mac has no key for this server. Use Pair again…" = "This Mac has no key for this server. Use Pair again…";
+"The server doesn't know this key. Use Pair again… to get a new one." = "The server doesn't know this key. Use Pair again… to get a new one.";
+"This key was revoked on the server. Use Pair again… (on the server: voice-hub --yes pair <name>)." = "This key was revoked on the server. Use Pair again… (on the server: voice-hub --yes pair <name>).";
+"This key has expired. Use Pair again… (on the server: voice-hub --yes pair <name>)." = "This key has expired. Use Pair again… (on the server: voice-hub --yes pair <name>).";
+"The key needs both Speech to text and Text to speech. Use Pair again… (on the server: voice-hub --yes pair <name>)." = "The key needs both Speech to text and Text to speech. Use Pair again… (on the server: voice-hub --yes pair <name>).";
+
+/* Pairing codes (#96) */
+"%lld ms" = "%lld ms";

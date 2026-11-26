@@ -1,0 +1,25 @@
+name: macOS
+# Manual only (owner 2026-09-29): tests run on the Mac; use this clean-VM run before a user release.
+on:
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: python3 scripts/audit-public-tree.py
+      - run: python3 -m unittest discover -s scripts/tests -v
+      - run: PYTHONDONTWRITEBYTECODE=1 python3 -m compileall -q scripts
+      - run: swift test
+        working-directory: VoiceHub
+      - name: Build and verify in a neutral directory
+        shell: bash
+        run: |
+          build_root="$(mktemp -d /private/tmp/voice-hub-ci.XXXXXXXX)"
+          git archive --format=tar HEAD | tar -xf - -C "$build_root"
+          cd "$build_root/VoiceHub"
+          ./build.sh
+          codesign --verify --deep --strict --verbose=2 "dist/Voice Hub.app"
+      - name: Source setup plan is non-downloading
+        run: VOICEHUB_MODELS_ROOT="$RUNNER_TEMP/models" ./scripts/bootstrap-models.sh --stt --plan

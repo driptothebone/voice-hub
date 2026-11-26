@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleLocalizations</key>
+    <array>
+        <string>en</string>
+        <string>fr</string>
+    </array>
+    <key>CFBundleAllowMixedLocalizations</key>
+    <true/>
+    <key>CFBundleName</key>
+    <string>Voice Hub</string>
+    <key>CFBundleDisplayName</key>
+    <string>Voice Hub</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.driptothebone.voicehub</string>
+    <key>CFBundleVersion</key>
+    <string>1.6.65</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.6.65</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleExecutable</key>
+    <string>VoiceApp</string>
+    <key>CFBundleIconFile</key>
+    <string>VoiceHub</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>14.0</string>
+    <key>LSUIElement</key>
+    <true/>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>Voice Hub needs to send keystrokes to copy selected text and paste transcriptions.</string>
+    <key>CFBundleURLTypes</key>
+    <array>
+        <!-- #96: voicehub://pair?… links from `voice-hub pair`. Opening one
+             only fills in Settings → Models → Add a server; nothing is sent
+             until the person presses Connect. -->
+        <dict>
+            <key>CFBundleURLName</key>
+            <string>com.driptothebone.voicehub.pair</string>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>voicehub</string>
+            </array>
+        </dict>
+    </array>
+    <key>NSBonjourServices</key>
+    <array>
+        <!-- #96: speech servers advertise and are found as _voicehub._tcp. -->
+        <string>_voicehub._tcp</string>
+    </array>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Voice Hub finds speech servers on your local network, and lets your other devices find this Mac when you share its speech.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Voice Hub needs microphone access for speech-to-text dictation.</string>
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <!-- Issues #74, #80. Speech servers are reached over plain HTTP at a
+             user-entered numeric address: Tailscale 100.64/10, LAN or IPv6.
+             NSAllowsLocalNetworking does not cover Tailscale's 100.x
+             (NSURLError -1022, probed on macOS), and it switches
+             NSAllowsArbitraryLoads off when both are present, so it must NOT
+             be added back here. Every other URL the app opens is https
+             (SpeechServerClientTests checks the sources). -->
+        <key>NSAllowsArbitraryLoads</key>
+        <true/>
+    </dict>
+</dict>
+</plist>

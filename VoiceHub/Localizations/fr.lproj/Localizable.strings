@@ -1,0 +1,641 @@
+/* Voice Hub — Français. Noms propres non traduits : Whisper, Kokoro, Piper,
+   Voice Hub. Les %@ / %lld gardent leur position. */
+
+/* Sections */
+"Text to Speech" = "Synthèse vocale";
+"Speech to Text" = "Reconnaissance vocale";
+"Models" = "Modèles";
+"Whisper large-v3" = "Whisper large-v3";
+"Verify / Repair" = "Vérifier / Réparer";
+"Download 3.1 GB" = "Télécharger 3,1 Go";
+"Model installer is unavailable in this build." = "Le programme d’installation du modèle n’est pas disponible dans cette version.";
+"Downloading and verifying Whisper large-v3…" = "Téléchargement et vérification de Whisper large-v3…";
+"Download finished, but model verification failed." = "Le téléchargement est terminé, mais la vérification du modèle a échoué.";
+"Whisper large-v3 is ready." = "Whisper large-v3 est prêt.";
+"Whisper installation failed: %@" = "Échec de l’installation de Whisper : %@";
+"Audio (Local)" = "Audio (local)";
+"Network Server" = "Serveur réseau";
+"Interface" = "Interface";
+"Theme" = "Thème";
+"Standard" = "Standard";
+"Retro CRT" = "CRT rétro";
+"VOICE / SIGNAL" = "VOIX / SIGNAL";
+"WHISPER" = "WHISPER";
+"KOKORO" = "KOKORO";
+"PIPER" = "PIPER";
+"On" = "Actif";
+"Off" = "Inactif";
+"REC" = "ENREG.";
+"PROCESSING" = "TRAITEMENT";
+"SPEAKING" = "LECTURE";
+"PAUSED" = "EN PAUSE";
+"STANDBY" = "EN ATTENTE";
+"Standby" = "En attente";
+"Processing" = "Traitement";
+"Speaking" = "Lecture";
+
+/* TTS */
+"Speak Selection" = "Lire la sélection";
+"Speak" = "Lire";
+"Type or paste text…" = "Saisir ou coller du texte…";
+"Leave empty to speak selected text from any app" = "Laisser vide pour lire le texte sélectionné dans n'importe quelle app";
+"Preview this voice" = "Écouter un aperçu de cette voix";
+"Generating" = "Génération…";
+"Playing" = "Lecture";
+"Paused" = "En pause";
+
+/* STT */
+"Dictate" = "Dicter";
+"Stop & Transcribe" = "Arrêter et transcrire";
+"Discard this recording" = "Supprimer cet enregistrement";
+"Copy Last" = "Copier le dernier";
+"Copied" = "Copié";
+"Copy last transcription to clipboard" = "Copier la dernière transcription dans le presse-papiers";
+"Recent" = "Récents";
+"Copy an earlier transcription" = "Copier une transcription précédente";
+"Completion sound" = "Son de fin";
+"Play a short sound when a dictation finishes, needs a manual insert, or fails" = "Jouer un court son quand une dictée se termine, nécessite une insertion manuelle ou échoue";
+"Recording" = "Enregistrement";
+"%lld in queue" = "%lld en file d'attente";
+"Insert" = "Insérer";
+"Insert this transcript into the current app" = "Insérer cette transcription dans l'app active";
+"Retry" = "Réessayer";
+"Cancel this transcription" = "Annuler cette transcription";
+"Discard this transcript" = "Supprimer cette transcription";
+"Failed" = "Échec";
+"Queued · %@" = "En attente · %@";
+"Transcribing · %@" = "Transcription · %@";
+"Ready · %@" = "Prêt · %@";
+"Ready to insert · %@" = "Prêt à insérer · %@";
+"Delivered · %@" = "Inséré · %@";
+"Cancelled" = "Annulé";
+"Whisper is off — enable it in Settings → Models" = "Whisper est désactivé — activez-le dans Réglages → Modèles";
+"STT model + hotkey off" = "Modèle STT + raccourci désactivés";
+"%@ → dictation" = "%@ → dictée";
+"%@ is off — enable it in Settings → Models" = "%@ est désactivé — activez-le dans Réglages → Modèles";
+
+/* Réglages */
+"Engine" = "Moteur";
+"Voice" = "Voix";
+"Model" = "Modèle";
+"Language" = "Langue";
+"Microphone" = "Microphone";
+"Speaker" = "Haut-parleur";
+"Hotkey" = "Raccourci";
+"Server enabled" = "Serveur activé";
+"Access" = "Accès";
+"This Mac only" = "Ce Mac uniquement";
+"Local network / VPN" = "Réseau local / VPN";
+"Local network (Wi-Fi/LAN)" = "Réseau local (Wi-Fi/LAN)";
+"Tailscale" = "Tailscale";
+"Access log" = "Journal d'accès";
+"Show access log" = "Afficher le journal d'accès";
+"%d recent entries" = "%d entrées récentes";
+"Serves enabled models only to clients on this Mac. Enable Local network or Tailscale to allow other machines." = "Diffuse les modèles activés uniquement aux clients de ce Mac. Activez Réseau local ou Tailscale pour autoriser d'autres machines.";
+"Serves enabled models to allowed Local network or Tailscale clients — POST /stt and /tts." = "Diffuse les modèles activés aux clients autorisés du réseau local ou Tailscale — POST /stt et /tts.";
+"Address" = "Adresse";
+"Port" = "Port";
+"Starting…" = "Démarrage…";
+"Resolving address…" = "Résolution de l’adresse…";
+"Port unavailable: %@" = "Port indisponible : %@";
+"Off" = "Désactivé";
+"Access token" = "Jeton d'accès";
+"none (open)" = "aucun (ouvert)";
+"Loopback only — other machines cannot connect." = "Boucle locale uniquement — les autres machines ne peuvent pas se connecter.";
+"Loopback only; callers must also send this token." = "Boucle locale uniquement ; les appelants doivent aussi envoyer ce jeton.";
+"Exposed on your network with NO token — any reachable machine can call it." = "Exposé sur votre réseau SANS jeton — toute machine joignable peut l'appeler.";
+"Callers must send this token. /health stays open for discovery." = "Les appelants doivent envoyer ce jeton. /health reste ouvert pour la découverte.";
+"Show in Dock (window)" = "Afficher dans le Dock (fenêtre)";
+"Speech to text" = "Reconnaissance vocale";
+"Text to speech" = "Synthèse vocale";
+"Automatic" = "Automatique";
+"System default" = "Réglage système par défaut";
+"Saved device (not connected)" = "Appareil enregistré (non connecté)";
+"Turbo (EN)" = "Turbo (EN)";
+"Multilingual" = "Multilingue";
+"Global key to start/stop dictation from anywhere" = "Touche globale pour démarrer/arrêter la dictée depuis n'importe où";
+"Press a key…  (Esc cancels)" = "Appuyez sur une touche…  (Échap annule)";
+"Clear" = "Effacer";
+"Serves enabled models only to clients on this Mac. Choose Local network / VPN to allow other machines." = "Diffuse les modèles activés uniquement aux clients de ce Mac. Choisissez Réseau local / VPN pour autoriser d'autres machines.";
+"Serves enabled models to other machines on your local network or VPN — POST /stt and /tts." = "Diffuse les modèles activés vers d'autres machines sur votre réseau local ou VPN — POST /stt et /tts.";
+"Mic for dictation and speaker for Speak — applies to this app only, not your Mac's system default. Automatic uses the machine's default device." = "Micro pour la dictée et haut-parleur pour la lecture — s'applique à cette app uniquement, pas au réglage système de votre Mac. « Automatique » utilise l'appareil par défaut de la machine.";
+"Run as a normal window (Dock icon) instead of menu-bar only, and choose the app language." = "Exécuter en fenêtre normale (icône dans le Dock) au lieu de la barre de menus uniquement, et choisir la langue de l'app.";
+"Language changes apply after relaunch." = "Les changements de langue s'appliquent après le redémarrage.";
+"Relaunch" = "Redémarrer";
+
+/* Noms de langues */
+"System" = "Système";
+"English" = "Anglais";
+"Français" = "Français";
+"Spanish" = "Espagnol";
+"French" = "Français";
+
+/* Widget */
+"Transcribing…" = "Transcription…";
+"Ready" = "Prêt";
+"Stop" = "Arrêter";
+"Toggle Dictation" = "Basculer la dictée";
+"Start or stop Voice Hub dictation." = "Démarrer ou arrêter la dictée Voice Hub.";
+"Dictation status and a one-tap Dictate button." = "État de la dictée et un bouton Dicter en un geste.";
+
+/* Divers */
+"Quit" = "Quitter";
+"resolving…" = "résolution…";
+
+/* Menu */
+"Open Voice Hub Window" = "Ouvrir la fenêtre Voice Hub";
+"Quit Voice Hub" = "Quitter Voice Hub";
+"Window" = "Fenêtre";
+"Minimize" = "Réduire";
+"Close" = "Fermer";
+
+/* Notifications et erreurs */
+"Hotkey off" = "Raccourci désactivé";
+"%@ registered" = "%@ enregistré";
+"%@ registration failed (%@)" = "Échec de l'enregistrement de %@ (%@)";
+"Enable Whisper in Settings → Models to dictate" = "Activez Whisper dans Réglages → Modèles pour dicter";
+"Microphone access denied. Enable it in System Settings → Privacy & Security → Microphone." = "Accès au micro refusé. Activez-le dans Réglages système → Confidentialité et sécurité → Microphone.";
+"Microphone access denied. Enable Voice Hub in System Settings → Privacy & Security → Microphone." = "Accès au micro refusé. Activez Voice Hub dans Réglages système → Confidentialité et sécurité → Microphone.";
+"Recording failed — no usable microphone. Connect one, or pick a device in Settings → Speech to text." = "Échec de l'enregistrement — aucun micro utilisable. Connectez-en un ou choisissez un appareil dans Réglages → Reconnaissance vocale.";
+"Selected microphone isn’t connected. Pick another in Settings → Speech to text." = "Le microphone sélectionné n'est pas connecté. Choisissez-en un autre dans Réglages → Reconnaissance vocale.";
+"Couldn’t start the selected microphone. Pick another in Settings → Speech to text." = "Impossible de démarrer le microphone sélectionné. Choisissez-en un autre dans Réglages → Reconnaissance vocale.";
+"No transcription returned." = "Aucune transcription obtenue.";
+"Transcript ready — %@" = "Transcription prête — %@";
+"Transcript ready — click Insert" = "Transcription prête — cliquez sur Insérer";
+"Couldn't insert — copied instead" = "Impossible d'insérer — copié à la place";
+"Couldn't insert (%@) — copied to clipboard" = "Impossible d'insérer (%@) — copié dans le presse-papiers";
+"Speak Selection needs Accessibility permission." = "Lire la sélection nécessite l’autorisation Accessibilité.";
+"Speak Selection needs Automation permission for System Events." = "Lire la sélection nécessite l’autorisation Automatisation pour System Events.";
+"Open Accessibility Settings" = "Ouvrir les réglages Accessibilité";
+"Open Automation Settings" = "Ouvrir les réglages Automatisation";
+"Couldn’t capture selected text. Try again, or paste text into Voice Hub." = "Impossible de récupérer le texte sélectionné. Réessayez ou collez le texte dans Voice Hub.";
+"No text selected. Highlight text in another app, then Speak Selection." = "Aucun texte sélectionné. Sélectionnez du texte dans une autre app, puis « Lire la sélection ».";
+
+"Selected speaker isn’t connected. Pick another in Settings → Text to speech." = "Le haut-parleur sélectionné n'est pas connecté. Choisissez-en un autre dans Réglages → Synthèse vocale.";
+"Enable Piper in Settings to use it." = "Activez Piper dans les Réglages pour l'utiliser.";
+"%@ synthesis failed." = "Échec de la synthèse %@.";
+"Couldn’t play to the selected speaker." = "Impossible de lire sur le haut-parleur sélectionné.";
+"That voice isn’t available." = "Cette voix n'est pas disponible.";
+"Preview failed for %@." = "Échec de l'aperçu pour %@.";
+"Piper synthesis failed." = "Échec de la synthèse Piper.";
+
+"Recovered — click Insert" = "Récupéré — cliquez sur Insérer";
+"Recovered, but Whisper is off" = "Récupéré, mais Whisper est désactivé";
+"the original app is no longer available" = "l'app d'origine n'est plus disponible";
+"%@ wouldn’t come to the front" = "%@ n’est pas passé au premier plan";
+"the page in %@ changed while you were dictating" = "la page dans %@ a changé pendant votre dictée";
+"no text field is focused in %@" = "aucun champ de texte n’est actif dans %@";
+"a different %@ window is in front" = "une autre fenêtre de %@ est au premier plan";
+"Verify before inserting" = "Vérifier avant d’insérer";
+"Only auto-insert when the original app, window and text field are confirmed. Otherwise hold the transcript and offer Insert. Turn off to always paste." = "N’insérer automatiquement que si l’app, la fenêtre et le champ de texte d’origine sont confirmés. Sinon, conserver la transcription et proposer Insérer. Désactivez pour toujours coller.";
+"focus moved elsewhere in %@" = "le focus s’est déplacé ailleurs dans %@";
+
+/* Settings form (S56 UI pass) */
+"Back" = "Retour";
+"Settings" = "Réglages";
+"Speech to text · model not downloaded" = "Reconnaissance vocale · modèle non téléchargé";
+"Whisper large-v3 model" = "Modèle Whisper large-v3";
+"Text to speech · model not downloaded" = "Synthèse vocale · modèle non téléchargé";
+"Kokoro read-aloud model" = "Modèle de lecture Kokoro";
+"Download 354 MB" = "Télécharger 354 Mo";
+"Kokoro isn't downloaded. Download it in Settings → Models." = "Kokoro n’est pas téléchargé. Téléchargez-le dans Réglages → Modèles.";
+"Dictation language" = "Langue de dictée";
+"Dictation shortcut" = "Raccourci de dictée";
+"Play a sound when dictation finishes" = "Jouer un son à la fin de la dictée";
+"With verification on, text is inserted automatically only when the app, window and text field you started in are still in front. Otherwise Voice Hub keeps the transcript and offers Insert." = "Avec la vérification, le texte n’est inséré automatiquement que si l’app, la fenêtre et le champ de départ sont toujours au premier plan. Sinon, Voice Hub garde la transcription et propose Insérer.";
+"Audio Devices" = "Périphériques audio";
+"Applies to Voice Hub only; your Mac's default devices are not changed." = "S’applique à Voice Hub uniquement ; les périphériques par défaut de votre Mac ne changent pas.";
+"Enable local API" = "Activer l’API locale";
+"Local API Server" = "Serveur API local";
+"Install" = "Installer";
+"Linked to this app. Voice Hub made it by itself; you can remove it." = "Lié à cette app. Voice Hub l’a créé tout seul ; vous pouvez le supprimer.";
+"Runs another copy of Voice Hub. Install links this copy instead." = "Lance une autre copie de Voice Hub. Installer le relie plutôt à cette copie.";
+"Points to a copy of Voice Hub that is gone. Voice Hub fixes it at its next launch, or click Install." = "Pointe vers une copie de Voice Hub qui n’existe plus. Voice Hub le corrige au prochain lancement, ou cliquez sur Installer.";
+"You removed it, so Voice Hub leaves it removed. Install puts it back." = "Vous l’avez supprimé, donc Voice Hub ne le remet pas. Installer le remet en place.";
+"Not linked yet. Voice Hub links it when it starts, or click Install." = "Pas encore lié. Voice Hub le crée à son lancement, ou cliquez sur Installer.";
+"Another program's file is there. Voice Hub leaves it alone; move it away to use this command." = "Le fichier d’un autre programme est déjà là. Voice Hub n’y touche pas ; déplacez-le pour utiliser cette commande.";
+"This build has no bundled command to link." = "Cette version n’inclut pas de commande à lier.";
+"Could not change the link. Check the permissions of ~/.local/bin." = "Impossible de modifier le lien. Vérifiez les autorisations de ~/.local/bin.";
+"If your shell can't find voice-hub, add ~/.local/bin to your PATH." = "Si votre terminal ne trouve pas voice-hub, ajoutez ~/.local/bin à votre PATH.";
+"None (open)" = "Aucun (ouvert)";
+"Show in Dock" = "Afficher dans le Dock";
+"Show in menu bar" = "Afficher dans la barre des menus";
+"At least one stays on. If both would be off, the other turns back on." = "Au moins un reste activé. Si les deux devaient être désactivés, l’autre se réactive.";
+"App language" = "Langue de l’app";
+"Couldn’t paste automatically. The text is on your clipboard: press ⌘V. To paste for you, Voice Hub needs Accessibility and Automation in Privacy & Security." = "Collage automatique impossible. Le texte est dans votre presse-papiers : appuyez sur ⌘V. Pour coller à votre place, Voice Hub a besoin d’Accessibilité et d’Automatisation dans Confidentialité et sécurité.";
+
+/* App polish */
+"Colour menu-bar icon" = "Icône en couleur";
+"Storage" = "Stockage";
+"Clear history" = "Effacer l’historique";
+"Clear history?" = "Effacer l’historique ?";
+"Cancel" = "Annuler";
+"Could not clear history" = "Impossible d’effacer l’historique";
+"This removes recent transcripts only. Recordings and models are kept." = "Seules les transcriptions récentes seront supprimées. Les enregistrements et les modèles seront conservés.";
+"Transcript history and app support, excluding models." = "Historique des transcriptions et données de l’app, hors modèles.";
+
+/* Updates (manual check) */
+"Version" = "Version";
+
+/* Localized appearance controls (released kit policy) */
+"Appearance" = "Apparence";
+"Accent colour" = "Couleur d’accent";
+"App colour" = "Couleur de l’app";
+"System accent" = "Accent système";
+"CRT refresh sweep" = "Balayage de rafraîchissement CRT";
+"The standard macOS look." = "L’apparence standard de macOS.";
+"Neon CRT: dark glass, grid, scanlines, pixel headings." = "CRT néon : verre sombre, grille, lignes de balayage et titres pixellisés.";
+"Retro CRT always uses Voice Hub's colour." = "Le thème CRT rétro utilise toujours la couleur de Voice Hub.";
+"Switches, buttons and pickers use Voice Hub's colour." = "Les interrupteurs, boutons et sélecteurs utilisent la couleur de Voice Hub.";
+"Follows the accent colour in System Settings › Appearance." = "Suit la couleur d’accent dans Réglages Système › Apparence.";
+"Off while Reduce Motion is on in System Settings › Accessibility › Display." = "Désactivé lorsque Réduire les animations est activé dans Réglages Système › Accessibilité › Affichage.";
+"A slow scan band drifts down the window, like an old CRT refreshing." = "Une bande de balayage descend lentement dans la fenêtre, comme sur un ancien écran CRT.";
+"Only in the Retro CRT theme." = "Uniquement avec le thème CRT rétro.";
+
+/* Desktop window and Settings directory */
+"Display" = "Affichage";
+"Local API" = "API locale";
+"Agents" = "Agents";
+"About" = "À propos";
+"Command-line tool" = "Outil en ligne de commande";
+"Dashboard" = "Tableau de bord";
+"Open window" = "Ouvrir la fenêtre";
+"Recent transcripts" = "Transcriptions récentes";
+"No recent transcripts" = "Aucune transcription récente";
+"Version %@" = "Version %@";
+"Use voice-hub --help for commands and --json for machine-readable output." = "Utilisez voice-hub --help pour les commandes et --json pour une sortie lisible par les machines.";
+"Local dictation and read-aloud, powered by Whisper and Kokoro." = "Dictée et lecture à voix haute locales, avec Whisper et Kokoro.";
+"Dock, menu bar and window are independent. Reopen Voice Hub or run voice-hub app open to show the window." = "Le Dock, la barre des menus et la fenêtre sont indépendants. Rouvrez Voice Hub ou lancez voice-hub app open pour afficher la fenêtre.";
+"Check for Updates" = "Rechercher des mises à jour";
+"This is a local build. It is updated from source, not from GitHub releases." = "Ceci est une version locale. Elle est mise à jour depuis les sources, pas depuis les versions GitHub.";
+"Updates" = "Mises à jour";
+"Voice Hub checks GitHub for updates only when you click Check for Updates or run voice-hub update check. It never downloads or installs anything by itself." = "Voice Hub ne vérifie les mises à jour sur GitHub que lorsque vous cliquez sur Rechercher des mises à jour ou lancez voice-hub update check. Il ne télécharge ni n’installe jamais rien de lui-même.";
+"Not checked yet" = "Pas encore vérifié";
+"Voice Hub is up to date." = "Voice Hub est à jour.";
+"Version %@ is available." = "La version %@ est disponible.";
+"Open Download Page" = "Ouvrir la page de téléchargement";
+"No published release found yet." = "Aucune version publiée pour l’instant.";
+"Couldn’t reach GitHub. Try again later." = "Impossible de joindre GitHub. Réessayez plus tard.";
+
+/* Round 4 : voix Piper, Macros */
+"Other" = "Autre";
+"Macros" = "Macros";
+"Start/stop dictation" = "Démarrer/arrêter la dictée";
+"Read selected text aloud" = "Lire le texte sélectionné à voix haute";
+"Pause/resume speech" = "Mettre en pause/reprendre la lecture";
+"Stop speech" = "Arrêter la lecture";
+"Add" = "Ajouter";
+"Press keys…" = "Appuyez sur les touches…";
+"Clear this shortcut" = "Effacer ce raccourci";
+"Press the keys to use. Esc cancels." = "Appuyez sur les touches voulues. Échap annule.";
+"Add ⌘, ⌥ or ⌃. A plain key would stop you typing it." = "Ajoutez ⌘, ⌥ ou ⌃. Une touche seule vous empêcherait de la taper.";
+"That is a standard macOS shortcut. Pick another." = "C’est un raccourci standard de macOS. Choisissez-en un autre.";
+"%@ is also used by %@." = "%@ est aussi utilisé par « %@ ».";
+"%@ is already used by another app or macOS." = "%@ est déjà utilisé par une autre app ou par macOS.";
+"%@ could not be turned on (error %@)." = "%@ n’a pas pu être activé (erreur %@).";
+"Off while Whisper is off." = "Inactif tant que Whisper est désactivé.";
+"No dictation shortcut — add one in Settings → Speech to text" = "Aucun raccourci de dictée — ajoutez-en un dans Réglages → Reconnaissance vocale";
+"Shortcuts work in any app. Click a slot, then press the keys. Mouse buttons that send key presses work too." = "Les raccourcis fonctionnent dans toutes les apps. Cliquez sur un emplacement, puis appuyez sur les touches. Les boutons de souris qui envoient des touches fonctionnent aussi.";
+
+/* ==== vh-agent-cli WP-A: core control ==== */
+
+
+/* ==== vh-agent-cli WP-B: keys and network ==== */
+"API keys" = "Clés d’API";
+"Create key…" = "Créer une clé…";
+"Other devices need a key. Apps on this Mac don't." = "Les autres appareils ont besoin d’une clé. Les apps de ce Mac, non.";
+"Other devices send one of these keys." = "Les autres appareils envoient l’une de ces clés.";
+"Require a key from this Mac too" = "Exiger une clé aussi depuis ce Mac";
+"Guards against other accounts on this Mac and casual scripts, not against software running as you: it can use the voice-hub command." = "Protège contre les autres comptes de ce Mac et les scripts occasionnels, pas contre les logiciels qui tournent sous votre compte : ils peuvent utiliser la commande voice-hub.";
+"Other devices must send an API key. /health stays open for discovery." = "Les autres appareils doivent envoyer une clé d’API. /health reste ouvert pour la découverte.";
+"Only this Mac can connect, and it must send an API key." = "Seul ce Mac peut se connecter, et il doit envoyer une clé d’API.";
+"Only this Mac can connect. Apps on this Mac need no key." = "Seul ce Mac peut se connecter. Les apps de ce Mac n’ont pas besoin de clé.";
+"Never" = "Jamais";
+"In 30 days" = "Dans 30 jours";
+"In 90 days" = "Dans 90 jours";
+"In 1 year" = "Dans 1 an";
+"Revoke" = "Révoquer";
+"Revoke %@?" = "Révoquer %@ ?";
+"Anything using this key loses access right away. Your other keys keep working." = "Tout ce qui utilise cette clé perd l’accès immédiatement. Vos autres clés continuent de fonctionner.";
+"Could not revoke the key" = "Impossible de révoquer la clé";
+"Key name" = "Nom de la clé";
+"Expires" = "Expiration";
+"Create" = "Créer";
+"Letters, digits, dots, dashes and underscores." = "Lettres, chiffres, points, tirets et traits de soulignement.";
+"New key for %@" = "Nouvelle clé pour %@";
+"Copy" = "Copier";
+"Copy it now. Voice Hub keeps only a fingerprint and can't show it again." = "Copiez-la maintenant. Voice Hub n’en garde qu’une empreinte et ne pourra plus l’afficher.";
+"Done" = "Terminé";
+"Could not create the key." = "Impossible de créer la clé.";
+"Could not revoke the key." = "Impossible de révoquer la clé.";
+"Use 1 to 64 letters, digits, dots, dashes or underscores." = "Utilisez de 1 à 64 lettres, chiffres, points, tirets ou traits de soulignement.";
+"A key with this name already exists." = "Une clé porte déjà ce nom.";
+"Choose Speech to text, Text to speech, or both." = "Choisissez Reconnaissance vocale, Synthèse vocale, ou les deux.";
+"The expiry date is in the past." = "La date d’expiration est déjà passée.";
+"That key no longer exists." = "Cette clé n’existe plus.";
+"This key comes from VOICEHUB_SERVER_TOKEN and lasts until Voice Hub quits." = "Cette clé vient de VOICEHUB_SERVER_TOKEN et dure jusqu’à ce que Voice Hub quitte.";
+"Could not save the key. Try again." = "Impossible d’enregistrer la clé. Réessayez.";
+"Expired %@" = "Expirée le %@";
+"Expires %@" = "Expire le %@";
+"No expiry" = "Sans expiration";
+"Last used %@" = "Dernière utilisation : %@";
+"Never used" = "Jamais utilisée";
+"Imported from the old access token" = "Importée depuis l’ancien jeton d’accès";
+"From VOICEHUB_SERVER_TOKEN, this launch only" = "Depuis VOICEHUB_SERVER_TOKEN, pour ce lancement seulement";
+
+
+/* ==== vh-agent-cli WP-C: models ==== */
+"Whisper large-v3-turbo model (optional)" = "Modèle Whisper large-v3-turbo (facultatif)";
+"Download 1.6 GB" = "Télécharger 1,6 Go";
+"Verify" = "Vérifier";
+"Repair" = "Réparer";
+"Faster and slightly less accurate. Large-v3 stays the default." = "Plus rapide et un peu moins précis. Large-v3 reste le modèle par défaut.";
+"%@ (not downloaded)" = "%@ (non téléchargé)";
+"%@ isn't downloaded. Download it in Settings → Models, or choose another model in Settings → Speech to Text." = "%@ n’est pas téléchargé. Téléchargez-le dans Réglages → Modèles, ou choisissez un autre modèle dans Réglages → Reconnaissance vocale.";
+"Checking %@…" = "Vérification de %@…";
+"Downloading and verifying %@…" = "Téléchargement et vérification de %@…";
+"%@ is ready." = "%@ est prêt.";
+"%@ verified." = "%@ vérifié.";
+"%@ was removed." = "%@ a été supprimé.";
+"%@ installation failed: %@" = "Échec de l’installation de %@ : %@";
+"%@ is missing. Click Repair to download it again." = "%@ est introuvable. Cliquez sur Réparer pour le télécharger à nouveau.";
+"%@ has the wrong size. Click Repair to download it again." = "%@ n’a pas la bonne taille. Cliquez sur Réparer pour le télécharger à nouveau.";
+"%@ is damaged (SHA-256 mismatch). Click Repair to download it again." = "%@ est endommagé (empreinte SHA-256 différente). Cliquez sur Réparer pour le télécharger à nouveau.";
+"%@ could not be read." = "Impossible de lire %@.";
+"%@ ships inside the app, so it can't be downloaded or repaired." = "%@ est fourni avec l’app : impossible de le télécharger ou de le réparer.";
+"This copy of Voice Hub reads its models from inside the app, so it can't download %@." = "Cette copie de Voice Hub lit ses modèles dans l’app elle-même : impossible de télécharger %@.";
+
+
+/* ==== vh-agent-cli WP-D1: settings ==== */
+"Speed" = "Vitesse";
+"Applies to Speak, Speak Selection, the read-selection shortcut and voice previews." = "S’applique à Lire, Lire la sélection, au raccourci de lecture de la sélection et aux aperçus des voix.";
+"Also copy each transcript to the clipboard" = "Copier aussi chaque transcription dans le presse-papiers";
+
+
+/* ==== vh-agent-cli WP-D2: dictation, history, doctor ==== */
+"The Whisper model is gone, so the recording was stopped and kept. Download a model, then retry it." = "Le modèle Whisper a disparu : l’enregistrement a été arrêté et conservé. Téléchargez un modèle, puis relancez-le.";
+"Couldn’t save this transcript to Recent. The recording and transcript are kept: free some disk space, then retry." = "Impossible d’enregistrer cette transcription dans Récents. L’enregistrement et la transcription sont conservés : libérez de l’espace disque, puis réessayez.";
+"Recent only" = "Récents uniquement";
+
+"Auto-detect" = "Détection automatique";
+
+"Speech models missing — download in Settings" = "Modèles vocaux manquants — télécharger dans les Réglages";
+
+/* Downloadable speech models */
+"Whisper base model (optional)" = "Modèle Whisper base (facultatif)";
+"Whisper small model (optional)" = "Modèle Whisper small (facultatif)";
+"Whisper medium model (optional)" = "Modèle Whisper medium (facultatif)";
+"Piper LJ Speech voice (optional)" = "Voix Piper LJ Speech (facultative)";
+"Download 148 MB" = "Télécharger 148 Mo";
+"Download 488 MB" = "Télécharger 488 Mo";
+"Download 1.5 GB" = "Télécharger 1,5 Go";
+"Download 114 MB" = "Télécharger 114 Mo";
+"Text to speech · download the voice first" = "Synthèse vocale · télécharger d’abord la voix";
+"Downloads never change the selected model or engine. Large-v3 stays the default. Piper's engine is built in; only its voice is downloaded." = "Les téléchargements ne changent jamais le modèle ni le moteur sélectionné. Large-v3 reste le modèle par défaut. Le moteur Piper est intégré ; seule sa voix est téléchargée.";
+"Delete model?" = "Supprimer le modèle ?";
+"This deletes the downloaded model files. The selection is kept; you can download them again." = "Les fichiers du modèle téléchargé seront supprimés. Le choix est conservé ; vous pourrez les télécharger à nouveau.";
+"Edit" = "Édition";
+"Undo" = "Annuler";
+"Redo" = "Rétablir";
+"Cut" = "Couper";
+"Paste" = "Coller";
+"Select All" = "Tout sélectionner";
+"Capture failed — check microphone." = "Capture échouée — vérifiez le micro.";
+"Kokoro is still reading something else. Press Stop, then try again." = "Kokoro lit encore autre chose. Appuyez sur Arrêter, puis réessayez.";
+"Kokoro took too long and was stopped. Try a shorter text." = "Kokoro a pris trop de temps et a été arrêté. Essayez un texte plus court.";
+"Kokoro couldn’t read that aloud. See Diagnostics for details." = "Kokoro n’a pas pu lire ce texte. Consultez les Diagnostics pour plus de détails.";
+
+/* Speech servers: Settings > Models > Speech engine (#54, #80) */
+"Speech servers" = "Serveurs vocaux";
+"Speech server" = "Serveur vocal";
+"Add a server" = "Ajouter un serveur";
+"Add…" = "Ajouter…";
+"New server" = "Nouveau serveur";
+"Edit server" = "Modifier le serveur";
+"Name" = "Nom";
+"Server's own name" = "Nom donné par le serveur";
+"Optional. Empty uses the name the server reports." = "Facultatif. Vide : le nom que donne le serveur.";
+"Check" = "Vérifier";
+"Move up" = "Monter";
+"Move down" = "Descendre";
+"Ask this server sooner" = "Interroger ce serveur plus tôt";
+"Ask this server later" = "Interroger ce serveur plus tard";
+"No address" = "Pas d’adresse";
+"The servers are asked in this order. If none can do it, this Mac's models take over at once." = "Les serveurs sont interrogés dans cet ordre. Si aucun ne peut le faire, les modèles de ce Mac prennent le relais aussitôt.";
+"Press Connect to check this server." = "Appuyez sur Connecter pour vérifier ce serveur.";
+"Asking the server. This takes 2 seconds at most when it is offline." = "Interrogation du serveur. Cela prend 2 secondes au plus s’il est hors ligne.";
+"Speech to text and read-aloud run on this server." = "La transcription et la lecture à voix haute tournent sur ce serveur.";
+"Read-aloud is off on this server, so the next one or this Mac reads aloud." = "La lecture à voix haute est désactivée sur ce serveur : le suivant ou ce Mac lit à voix haute.";
+"Whisper is off on this server, so the next one or this Mac transcribes." = "Whisper est désactivé sur ce serveur : le suivant ou ce Mac transcrit.";
+"No speech engine is on on this server, so the next one or this Mac does the work." = "Aucun moteur vocal n’est activé sur ce serveur : le suivant ou ce Mac fait le travail.";
+"Can't reach this server. The next one or this Mac's models are used." = "Impossible de joindre ce serveur. Le suivant ou les modèles de ce Mac sont utilisés.";
+"This server didn't answer in time. The next one or this Mac's models are used." = "Ce serveur n’a pas répondu à temps. Le suivant ou les modèles de ce Mac sont utilisés.";
+"This server refused this Mac. Check its address and network switches." = "Ce serveur a refusé ce Mac. Vérifiez son adresse et ses réglages réseau.";
+"This server answered with an error. The next one or this Mac's models are used." = "Ce serveur a répondu par une erreur. Le suivant ou les modèles de ce Mac sont utilisés.";
+"This Mac's copy of Voice Hub blocked the connection (App Transport Security, error -1022), so nothing reached the server. The app needs a fixed build; the server is not at fault. This Mac's models are used." = "La copie de Voice Hub sur ce Mac a bloqué la connexion (App Transport Security, erreur -1022) : rien n'est parvenu au serveur. L'app a besoin d'une version corrigée ; le serveur n'y est pour rien. Les modèles de ce Mac sont utilisés.";
+"Enter the server's IP address." = "Saisissez l’adresse IP du serveur.";
+"The list is full. Remove a server first." = "La liste est pleine. Retirez d’abord un serveur.";
+"Speech engine" = "Moteur vocal";
+"Run speech on" = "Traitement de la voix";
+"This Mac" = "Ce Mac";
+"This Mac (backup)" = "Ce Mac (secours)";
+"Dictation and read-aloud use this Mac's models." = "La dictée et la lecture à voix haute utilisent les modèles de ce Mac.";
+"IP address" = "Adresse IP";
+"Saved" = "Enregistrée";
+"Remove" = "Supprimer";
+"Saved server list" = "Liste de serveurs enregistrée";
+"The saved server list could not be read. It was kept as it is, and speech runs on this Mac. Reset the list to start a new one." = "La liste de serveurs enregistrée n’a pas pu être lue. Elle a été conservée telle quelle, et la voix fonctionne sur ce Mac. Réinitialisez la liste pour en commencer une nouvelle.";
+"Reset list" = "Réinitialiser la liste";
+"Replace the unreadable list with an empty one" = "Remplacer la liste illisible par une liste vide";
+"Connect" = "Connecter";
+"Not set up" = "Non configuré";
+"Not checked" = "Non vérifié";
+"Checking…" = "Vérification…";
+"Offline" = "Hors ligne";
+"Bad key" = "Clé refusée";
+"Use the numeric IP address, like 100.64.0.7. Names don't work." = "Utilisez l’adresse IP numérique, par exemple 100.64.0.7. Les noms ne fonctionnent pas.";
+"Use a port from 1024 to 65535." = "Utilisez un port de 1024 à 65535.";
+
+/* Speech server routing (#52, #80) */
+"No speech server is available and the Whisper model isn't installed here. The recording is kept; retry when a server is back, or download a model." = "Aucun serveur vocal n’est disponible et le modèle Whisper n’est pas installé ici. L’enregistrement est conservé ; réessayez quand un serveur sera de retour, ou téléchargez un modèle.";
+
+/* Speech server read-aloud gate (#62, #80) */
+"No speech server is available and Kokoro isn't installed here. Try again when a server is back, or download Kokoro in Settings → Models." = "Aucun serveur vocal n’est disponible et Kokoro n’est pas installé ici. Réessayez quand un serveur sera de retour, ou téléchargez Kokoro dans Réglages → Modèles.";
+"No speech server is available and Piper isn't installed here. Try again when a server is back, or download Piper in Settings → Models." = "Aucun serveur vocal n’est disponible et Piper n’est pas installé ici. Réessayez quand un serveur sera de retour, ou téléchargez Piper dans Réglages → Modèles.";
+
+/* Serveurs vocaux : ligne Parole du popover, origine et compte du secours dans le Tableau de bord (#55, #80) */
+"Speech: %@" = "Parole : %@";
+"on %@" = "sur %@";
+"on a speech server" = "sur un serveur vocal";
+"Speech: This Mac (backup)" = "Parole : ce Mac (secours)";
+"Speech: Offline" = "Parole : hors ligne";
+"Speech: This Mac" = "Parole : ce Mac";
+"Speech: Servers (unconfirmed)" = "Parole : serveurs (non confirmés)";
+"on this Mac" = "sur ce Mac";
+"Backup (this Mac) used for speech in the last 7 days: %@" = "Secours (ce Mac) utilisé pour la parole ces 7 derniers jours : %@";
+"That text is too long to read aloud (over 1,000,000 characters)." = "Ce texte est trop long pour être lu à voix haute (plus de 1 000 000 caractères).";
+"Voice Hub couldn’t read that text aloud. See Diagnostics for details." = "Voice Hub n’a pas pu lire ce texte à voix haute. Consultez les Diagnostics pour plus de détails.";
+"Voice Hub stopped reading after part %lld of %lld. See Diagnostics for details." = "Voice Hub a arrêté la lecture après la partie %lld sur %lld. Consultez les Diagnostics pour plus de détails.";
+
+/* Speech servers: path rules (#80 PR 3) */
+"Local network" = "Réseau local";
+"Typed address" = "Adresse saisie";
+"%@ %@: %@" = "%@ %@ : %@";
+"%@: %@, using %@" = "%@ : %@, %@ utilisé";
+"%@ (%@ s)" = "%@ (%@ s)";
+"no answer" = "pas de réponse";
+"sharing is off" = "partage désactivé";
+"key refused" = "clé refusée";
+"a different device answers" = "un autre appareil répond";
+"blocked on this Mac" = "bloqué sur ce Mac";
+"not confirmed" = "non confirmé";
+"No answer" = "Pas de réponse";
+"A different device answers here" = "Un autre appareil répond ici";
+"Tailscale is off on this Mac" = "Tailscale est désactivé sur ce Mac";
+"This Mac blocked the connection" = "Ce Mac a bloqué la connexion";
+"Can't confirm this is %@. If it was downgraded, update Voice Hub there." = "Impossible de confirmer qu’il s’agit de %@. S’il a été rétrogradé, mettez Voice Hub à jour dessus.";
+"Key refused at %@. The key was revoked, or another server answers at this address." = "Clé refusée à %@. La clé a été révoquée, ou un autre serveur répond à cette adresse.";
+"Key refused" = "Clé refusée";
+"Key refused: revoked" = "Clé refusée : révoquée";
+"Key refused: expired" = "Clé refusée : expirée";
+"Key refused: no speech-to-text or read-aloud access" = "Clé refusée : pas d’accès à la transcription ou à la lecture à voix haute";
+"Local network sharing is off on %@" = "Le partage sur le réseau local est désactivé sur %@";
+"Tailscale sharing is off on %@" = "Le partage via Tailscale est désactivé sur %@";
+"On %@, create a key first." = "Sur %@, créez d’abord une clé.";
+"On %@ run: voice-hub --yes network lan on" = "Sur %@, lancez : voice-hub --yes network lan on";
+"On %@ run: voice-hub --yes network tailscale on" = "Sur %@, lancez : voice-hub --yes network tailscale on";
+"On %@, turn on Local network in Settings → Local API." = "Sur %@, activez Réseau local dans Réglages → API locale.";
+"On %@, turn on Tailscale in Settings → Local API." = "Sur %@, activez Tailscale dans Réglages → API locale.";
+"Can't reach %@." = "Impossible de joindre %@.";
+"Can't reach %@. Tried, in order: %@" = "Impossible de joindre %@. Essayé, dans l’ordre : %@";
+"Local network sharing is off on this server. On the server run: voice-hub --yes network lan on" = "Le partage sur le réseau local est désactivé sur ce serveur. Sur le serveur, lancez : voice-hub --yes network lan on";
+"Tailscale sharing is off on this server. On the server run: voice-hub --yes network tailscale on" = "Le partage via Tailscale est désactivé sur ce serveur. Sur le serveur, lancez : voice-hub --yes network tailscale on";
+
+/* Pairing codes (#96) */
+"the server" = "le serveur";
+"%@ made a key for %@ that this Mac didn't keep. Remove it there: voice-hub --yes keys revoke %@" = "%@ a créé une clé pour %@ que ce Mac n’a pas gardée. Supprimez-la là-bas : voice-hub --yes keys revoke %@";
+"Type the 8-character code that %@ shows." = "Tapez le code de 8 caractères affiché par %@.";
+"%@ is already added. Pair it again? Its key on this Mac is replaced." = "%@ est déjà ajouté. Le jumeler à nouveau ? Sa clé sur ce Mac sera remplacée.";
+"Wrong code. %lld tries left." = "Code erroné. Encore %lld essais.";
+"Wrong code. That code is closed now. On %@ run %@ again." = "Code erroné. Ce code est maintenant fermé. Sur %@, relancez %@.";
+"That code was used or has expired. On %@ run %@ again." = "Ce code a déjà servi ou a expiré. Sur %@, relancez %@.";
+"%@ isn't waiting for a device. On %@ run: %@" = "%@ n’attend aucun appareil. Sur %@, lancez : %@";
+"%@ runs an older Voice Hub without pairing codes. Update it, or use a key instead." = "%@ utilise une ancienne version de Voice Hub sans codes de jumelage. Mettez-la à jour, ou utilisez plutôt une clé.";
+"Pairing didn't finish: %@ may have made the key, but this Mac didn't get it. Nothing was added. On %@ run: voice-hub --yes pair %@" = "Le jumelage n’a pas abouti : %@ a peut-être créé la clé, mais ce Mac ne l’a pas reçue. Rien n’a été ajouté. Sur %@, lancez : voice-hub --yes pair %@";
+"Couldn't save the key in this Mac's Keychain. Nothing was added. Connect tries again." = "Impossible d’enregistrer la clé dans le trousseau de ce Mac. Rien n’a été ajouté. Connecter réessaie.";
+"This server is already in the list as %@. Nothing was added." = "Ce serveur est déjà dans la liste sous le nom %@. Rien n’a été ajouté.";
+"Check the address and port. Nothing was sent." = "Vérifiez l’adresse et le port. Rien n’a été envoyé.";
+"Tailscale sharing is off on %@. On %@ run: voice-hub --yes network tailscale on" = "Le partage via Tailscale est désactivé sur %@. Sur %@, lancez : voice-hub --yes network tailscale on";
+"Local network sharing is off on %@. On %@ run: voice-hub --yes network lan on" = "Le partage sur le réseau local est désactivé sur %@. Sur %@, lancez : voice-hub --yes network lan on";
+"A different device answers at %@. Nothing was added." = "Un autre appareil répond à %@. Rien n’a été ajouté.";
+"Can't confirm %@: it answered, but not as the server this code belongs to. Nothing was added." = "Impossible de confirmer %@ : il a répondu, mais pas comme le serveur auquel ce code appartient. Rien n’a été ajouté.";
+"This Mac refused to connect over plain HTTP. Nothing was sent." = "Ce Mac a refusé de se connecter en HTTP simple. Rien n’a été envoyé.";
+"No answer from %@. Check the address, or that Tailscale is on." = "Aucune réponse de %@. Vérifiez l’adresse, ou que Tailscale est activé.";
+"No answer from %@. Check the address. A server with no paired device stays closed until voice-hub pair runs there." = "Aucune réponse de %@. Vérifiez l’adresse. Un serveur sans appareil jumelé reste fermé tant que voice-hub pair n’y est pas lancé.";
+"No server yet. Add one with the pairing code its server shows." = "Aucun serveur pour l’instant. Ajoutez-en un avec le code de jumelage affiché par son serveur.";
+"On the server, run %@. It shows a one-time code to type here." = "Sur le serveur, lancez %@. Il affiche un code à usage unique à taper ici.";
+"Use each server's numeric address (LAN or Tailscale) and its Voice Hub port. Each server's key stays in this Mac's Keychain only." = "Utilisez l’adresse numérique de chaque serveur (réseau local ou Tailscale) et son port Voice Hub. La clé de chaque serveur reste uniquement dans le trousseau de ce Mac.";
+"Pair again…" = "Jumeler à nouveau…";
+"Pair again" = "Jumeler à nouveau";
+"Get a new key from the server with a one-time code" = "Obtenir une nouvelle clé du serveur avec un code à usage unique";
+"Pairing link" = "Lien de jumelage";
+"This pairing link can't be used. On the server run voice-hub pair again." = "Ce lien de jumelage est inutilisable. Sur le serveur, relancez voice-hub pair.";
+"Pair with %@" = "Jumeler avec %@";
+"On the server" = "Sur le serveur";
+"Linux: run this in a terminal. Mac: Settings → Local API → Add a device…, named %@." = "Linux : lancez ceci dans un terminal. Mac : Réglages → API locale → Ajouter un appareil…, nommé %@.";
+"Pairing code" = "Code de jumelage";
+"Type the code it shows. It works once, for 5 minutes." = "Tapez le code qu’il affiche. Il fonctionne une fois, pendant 5 minutes.";
+"Use a key instead" = "Utiliser plutôt une clé";
+"For an older server, or a key made with voice-hub keys create" = "Pour un ancien serveur, ou une clé créée avec voice-hub keys create";
+"Key" = "Clé";
+"Saved in the Keychain. Paste a new key to replace it." = "Enregistrée dans le trousseau. Collez une nouvelle clé pour la remplacer.";
+"A key made with voice-hub keys create on the server (starts with vhk_)." = "Une clé créée avec voice-hub keys create sur le serveur (commence par vhk_).";
+"Remove key" = "Retirer la clé";
+"Remove the key from the Keychain" = "Retirer la clé du trousseau";
+"Use a pairing code" = "Utiliser un code de jumelage";
+"Remove this server and its key from this Mac" = "Retirer ce serveur et sa clé de ce Mac";
+"Paste a key made with voice-hub keys create on the server." = "Collez une clé créée avec voice-hub keys create sur le serveur.";
+"That isn't a usable key. Paste it again without spaces." = "Cette clé est inutilisable. Collez-la à nouveau sans espaces.";
+"Couldn't save the key in this Mac's Keychain." = "Impossible d’enregistrer la clé dans le trousseau de ce Mac.";
+
+/* Pairing codes (#96) */
+"Closed: no device is paired yet." = "Fermé : aucun appareil n’est encore jumelé.";
+"Local network and Tailscale stay closed until you pair a device. Only this Mac can connect." = "Le réseau local et Tailscale restent fermés tant qu’aucun appareil n’est jumelé. Seul ce Mac peut se connecter.";
+"Devices" = "Appareils";
+"Pair a device to let it use this Mac's speech. It gets its own key." = "Jumelez un appareil pour qu’il utilise la voix de ce Mac. Il reçoit sa propre clé.";
+"Add a device…" = "Ajouter un appareil…";
+"Device name" = "Nom de l’appareil";
+"Allowed: speech-to-text and read-aloud. Letters, digits, dots, dashes and underscores." = "Autorisé : dictée et lecture à voix haute. Lettres, chiffres, points, tirets et soulignés.";
+"The other device types the code, or opens the link." = "L’autre appareil tape le code, ou ouvre le lien.";
+"Show pairing code" = "Afficher le code de jumelage";
+"Pairing code for %@" = "Code de jumelage pour %@";
+"works once · %@ left" = "à usage unique · encore %@";
+"On the other Mac: Voice Hub → Settings → Models → Add a server…, type this Mac's address and the code. Or send it the link; treat it like a password until it is used." = "Sur l’autre Mac : Voice Hub → Réglages → Modèles → Ajouter un serveur…, tapez l’adresse de ce Mac et le code. Ou envoyez-lui le lien ; traitez-le comme un mot de passe tant qu’il n’a pas servi.";
+"Copy link" = "Copier le lien";
+"Ends the code. Nothing was created." = "Met fin au code. Rien n’a été créé.";
+"%@ is paired." = "%@ est jumelé.";
+"The code has expired. Nothing was created." = "Le code a expiré. Rien n’a été créé.";
+"The code was closed after 5 wrong tries. Nothing was created." = "Le code a été fermé après 5 essais erronés. Rien n’a été créé.";
+"A newer pairing code took this one's place. It no longer works." = "Un code de jumelage plus récent a pris sa place. Celui-ci ne fonctionne plus.";
+"New code" = "Nouveau code";
+"%@ is already paired. Pair it again? Its current key stops working when the new code is used." = "%@ est déjà jumelé. Le jumeler à nouveau ? Sa clé actuelle cessera de fonctionner quand le nouveau code sera utilisé.";
+"Neither Local network nor Tailscale is on, so no device can reach this Mac. Turn one on first." = "Ni le réseau local ni Tailscale n’est activé, donc aucun appareil ne peut joindre ce Mac. Activez-en un d’abord.";
+"Couldn't start pairing. Nothing was created." = "Impossible de démarrer le jumelage. Rien n’a été créé.";
+
+/* Pairing codes (#96) */
+"Found on this network" = "Trouvé sur ce réseau";
+"Voice Hub can't look on the local network. Allow it in System Settings → Privacy & Security → Local Network, or type an address." = "Voice Hub ne peut pas chercher sur le réseau local. Autorisez-le dans Réglages Système → Confidentialité et sécurité → Réseau local, ou tapez une adresse.";
+"Nothing found on this network. Servers show up here when Local network sharing is on. You can still type a Tailscale or LAN address." = "Rien trouvé sur ce réseau. Les serveurs apparaissent ici quand le partage sur le réseau local est activé. Vous pouvez toujours taper une adresse Tailscale ou du réseau local.";
+"Looking on this network…" = "Recherche sur ce réseau…";
+"Found on this network · waiting for a device" = "Trouvé sur ce réseau · attend un appareil";
+"Already added" = "Déjà ajouté";
+"Picked" = "Choisi";
+
+/* Pairing codes (#96) */
+"Until you add a server, " = "Tant que vous n’avez pas ajouté de serveur, ";
+"If none answers, " = "Si aucun ne répond, ";
+"this Mac does both: speech-to-text (%@), read-aloud (%@)." = "ce Mac fait les deux : dictée (%@), lecture à voix haute (%@).";
+"this Mac does speech-to-text (%@). Read-aloud has no voice on this Mac, so it fails when no server answers." = "ce Mac fait la dictée (%@). La lecture à voix haute n’a pas de voix sur ce Mac : elle échoue quand aucun serveur ne répond.";
+"this Mac does read-aloud (%@). Speech-to-text has no model on this Mac, so it fails when no server answers." = "ce Mac fait la lecture à voix haute (%@). La dictée n’a pas de modèle sur ce Mac : elle échoue quand aucun serveur ne répond.";
+"speech doesn't work: this Mac has no speech model." = "la voix ne fonctionne pas : ce Mac n’a aucun modèle vocal.";
+"from the server" = "donnée par le serveur";
+"found on this network" = "trouvée sur ce réseau";
+"typed" = "tapée";
+"%@ can't use speech on this Mac any more. Apps using that key stop at their next request. This can't be undone. To allow it again, add a device." = "%@ ne pourra plus utiliser la voix de ce Mac. Les apps qui utilisent cette clé s’arrêtent à leur prochaine requête. C’est irréversible. Pour l’autoriser à nouveau, ajoutez un appareil.";
+"This is the last key, so Local network and Tailscale close until you add a device." = "C’est la dernière clé : le réseau local et Tailscale se ferment jusqu’à ce que vous ajoutiez un appareil.";
+"%@ over Local network" = "%@ via le réseau local";
+"%@ over Tailscale" = "%@ via Tailscale";
+"The saved server list can't be read any more. Nothing was changed." = "La liste de serveurs enregistrée ne peut plus être lue. Rien n’a été modifié.";
+"Too long: at most %lld characters." = "Trop long : %lld caractères au plus.";
+"Couldn't save the name. It stays %@." = "Impossible d’enregistrer le nom. Il reste %@.";
+"Voice Hub on %@ doesn't report its addresses yet, so no other address can be added. Update Voice Hub there." = "Voice Hub sur %@ n’indique pas encore ses adresses : aucune autre adresse ne peut être ajoutée. Mettez Voice Hub à jour là-bas.";
+"Couldn't save the address. Nothing was changed." = "Impossible d’enregistrer l’adresse. Rien n’a été modifié.";
+"Couldn't remove the address. Nothing was changed." = "Impossible de retirer l’adresse. Rien n’a été modifié.";
+"Couldn't remove %@. Nothing was changed." = "Impossible de retirer %@. Rien n’a été modifié.";
+"Details" = "Détails";
+"Addresses, key and name" = "Adresses, clé et nom";
+"Remove %@?" = "Retirer %@ ?";
+"This Mac forgets its key. To stop the key working, also run on %@: voice-hub keys revoke %@ --yes" = "Ce Mac oublie sa clé. Pour que la clé cesse de fonctionner, lancez aussi sur %@ : voice-hub keys revoke %@ --yes";
+"This Mac forgets its key. Its name on %@ is not known here: to stop the key working, find it there with voice-hub keys list, then run voice-hub keys revoke <name> --yes" = "Ce Mac oublie sa clé. Son nom sur %@ n'est pas connu ici : pour que la clé cesse de fonctionner, trouvez-la là-bas avec voice-hub keys list, puis lancez voice-hub keys revoke <nom> --yes";
+"Download in Models" = "Télécharger dans Modèles";
+"The models are listed below on this page" = "Les modèles sont listés plus bas sur cette page";
+"Add an address" = "Ajouter une adresse";
+"Older server" = "Ancien serveur";
+"Voice Hub on %@ doesn't report its addresses yet, so this Mac uses only this one. Update Voice Hub there to use the local network and Tailscale automatically." = "Voice Hub sur %@ n’indique pas encore ses adresses : ce Mac n’utilise que celle-ci. Mettez Voice Hub à jour là-bas pour utiliser automatiquement le réseau local et Tailscale.";
+"Saved in this Mac's Keychain" = "Enregistrée dans le trousseau de ce Mac";
+"No key: this Mac has no key for %@, or can't read it from the Keychain. Speech skips this server." = "Pas de clé : ce Mac n’a pas de clé pour %@, ou ne peut pas la lire dans le trousseau. La voix passe ce serveur.";
+"Name on this Mac" = "Nom sur ce Mac";
+"Save" = "Enregistrer";
+"Empty = the server's own name (%@)." = "Vide = le nom du serveur lui-même (%@).";
+"Another server is already called %@. Both will show that name; they stay separate." = "Un autre serveur s’appelle déjà %@. Les deux afficheront ce nom ; ils restent distincts.";
+
+/* Pairing codes (#96) */
+"Enter the server's IP address and the pairing code it shows, then press Connect." = "Entrez l’adresse IP du serveur et le code de jumelage qu’il affiche, puis appuyez sur Connecter.";
+"This Mac has no key for this server. Use Pair again…" = "Ce Mac n’a pas de clé pour ce serveur. Utilisez Jumeler à nouveau…";
+"The server doesn't know this key. Use Pair again… to get a new one." = "Le serveur ne connaît pas cette clé. Utilisez Jumeler à nouveau… pour en obtenir une nouvelle.";
+"This key was revoked on the server. Use Pair again… (on the server: voice-hub --yes pair <name>)." = "Cette clé a été révoquée sur le serveur. Utilisez Jumeler à nouveau… (sur le serveur : voice-hub --yes pair <name>).";
+"This key has expired. Use Pair again… (on the server: voice-hub --yes pair <name>)." = "Cette clé a expiré. Utilisez Jumeler à nouveau… (sur le serveur : voice-hub --yes pair <name>).";
+"The key needs both Speech to text and Text to speech. Use Pair again… (on the server: voice-hub --yes pair <name>)." = "La clé doit permettre la dictée et la lecture à voix haute. Utilisez Jumeler à nouveau… (sur le serveur : voice-hub --yes pair <name>).";
+
+/* Pairing codes (#96) */
+"%lld ms" = "%lld ms";

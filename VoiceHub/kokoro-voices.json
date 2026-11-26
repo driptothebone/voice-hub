@@ -1,0 +1,516 @@
+{
+  "version": 1,
+  "engine": "kokoro",
+  "archive": "voices-v1.0.bin",
+  "default": "River",
+  "voices": [
+    {
+      "id": "af_alloy",
+      "name": "Alloy",
+      "locale": "en-US",
+      "lang": "en-us",
+      "group": "American English",
+      "gender": "female",
+      "served": true
+    },
+    {
+      "id": "af_aoede",
+      "name": "Aoede",
+      "locale": "en-US",
+      "lang": "en-us",
+      "group": "American English",
+      "gender": "female",
+      "served": true
+    },
+    {
+      "id": "af_bella",
+      "name": "Bella",
+      "locale": "en-US",
+      "lang": "en-us",
+      "group": "American English",
+      "gender": "female",
+      "served": true
+    },
+    {
+      "id": "af_heart",
+      "name": "Heart",
+      "locale": "en-US",
+      "lang": "en-us",
+      "group": "American English",
+      "gender": "female",
+      "served": true
+    },
+    {
+      "id": "af_jessica",
+      "name": "Jessica",
+      "locale": "en-US",
+      "lang": "en-us",
+      "group": "American English",
+      "gender": "female",
+      "served": true
+    },
+    {
+      "id": "af_kore",
+      "name": "Kore",
+      "locale": "en-US",
+      "lang": "en-us",
+      "group": "American English",
+      "gender": "female",
+      "served": true
+    },
+    {
+      "id": "af_nicole",
+      "name": "Nicole",
+      "locale": "en-US",
+      "lang": "en-us",
+      "group": "American English",
+      "gender": "female",
+      "served": true
+    },
+    {
+      "id": "af_nova",
+      "name": "Nova",
+      "locale": "en-US",
+      "lang": "en-us",
+      "group": "American English",
+      "gender": "female",
+      "served": true
+    },
+    {
+      "id": "af_river",
+      "name": "River",
+      "locale": "en-US",
+      "lang": "en-us",
+      "group": "American English",
+      "gender": "female",
+      "served": true
+    },
+    {
+      "id": "af_sarah",
+      "name": "Sarah",
+      "locale": "en-US",
+      "lang": "en-us",
+      "group": "American English",
+      "gender": "female",
+      "served": true
+    },
+    {
+      "id": "af_sky",
+      "name": "Sky",
+      "locale": "en-US",
+      "lang": "en-us",
+      "group": "American English",
+      "gender": "female",
+      "served": true
+    },
+    {
+      "id": "am_adam",
+      "name": "Adam",
+      "locale": "en-US",
+      "lang": "en-us",
+      "group": "American English",
+      "gender": "male",
+      "served": true
+    },
+    {
+      "id": "am_echo",
+      "name": "Echo",
+      "locale": "en-US",
+      "lang": "en-us",
+      "group": "American English",
+      "gender": "male",
+      "served": true
+    },
+    {
+      "id": "am_eric",
+      "name": "Eric",
+      "locale": "en-US",
+      "lang": "en-us",
+      "group": "American English",
+      "gender": "male",
+      "served": true
+    },
+    {
+      "id": "am_fenrir",
+      "name": "Fenrir",
+      "locale": "en-US",
+      "lang": "en-us",
+      "group": "American English",
+      "gender": "male",
+      "served": true
+    },
+    {
+      "id": "am_liam",
+      "name": "Liam",
+      "locale": "en-US",
+      "lang": "en-us",
+      "group": "American English",
+      "gender": "male",
+      "served": true
+    },
+    {
+      "id": "am_michael",
+      "name": "Michael",
+      "locale": "en-US",
+      "lang": "en-us",
+      "group": "American English",
+      "gender": "male",
+      "served": true
+    },
+    {
+      "id": "am_onyx",
+      "name": "Onyx",
+      "locale": "en-US",
+      "lang": "en-us",
+      "group": "American English",
+      "gender": "male",
+      "served": true
+    },
+    {
+      "id": "am_puck",
+      "name": "Puck",
+      "locale": "en-US",
+      "lang": "en-us",
+      "group": "American English",
+      "gender": "male",
+      "served": true
+    },
+    {
+      "id": "am_santa",
+      "name": "Santa",
+      "locale": "en-US",
+      "lang": "en-us",
+      "group": "American English",
+      "gender": "male",
+      "served": true
+    },
+    {
+      "id": "bf_alice",
+      "name": "Alice",
+      "locale": "en-GB",
+      "lang": "en-gb",
+      "group": "British English",
+      "gender": "female",
+      "served": true
+    },
+    {
+      "id": "bf_emma",
+      "name": "Emma",
+      "locale": "en-GB",
+      "lang": "en-gb",
+      "group": "British English",
+      "gender": "female",
+      "served": true
+    },
+    {
+      "id": "bf_isabella",
+      "name": "Isabella",
+      "locale": "en-GB",
+      "lang": "en-gb",
+      "group": "British English",
+      "gender": "female",
+      "served": true
+    },
+    {
+      "id": "bf_lily",
+      "name": "Lily",
+      "locale": "en-GB",
+      "lang": "en-gb",
+      "group": "British English",
+      "gender": "female",
+      "served": true
+    },
+    {
+      "id": "bm_daniel",
+      "name": "Daniel",
+      "locale": "en-GB",
+      "lang": "en-gb",
+      "group": "British English",
+      "gender": "male",
+      "served": true
+    },
+    {
+      "id": "bm_fable",
+      "name": "Fable",
+      "locale": "en-GB",
+      "lang": "en-gb",
+      "group": "British English",
+      "gender": "male",
+      "served": true
+    },
+    {
+      "id": "bm_george",
+      "name": "George",
+      "locale": "en-GB",
+      "lang": "en-gb",
+      "group": "British English",
+      "gender": "male",
+      "served": true
+    },
+    {
+      "id": "bm_lewis",
+      "name": "Lewis",
+      "locale": "en-GB",
+      "lang": "en-gb",
+      "group": "British English",
+      "gender": "male",
+      "served": true
+    },
+    {
+      "id": "ef_dora",
+      "name": "Dora ES",
+      "locale": "es-ES",
+      "lang": "es",
+      "group": "Spanish",
+      "gender": "female",
+      "served": true
+    },
+    {
+      "id": "em_alex",
+      "name": "Alex ES",
+      "locale": "es-ES",
+      "lang": "es",
+      "group": "Spanish",
+      "gender": "male",
+      "served": true
+    },
+    {
+      "id": "em_santa",
+      "name": "Santa ES",
+      "locale": "es-ES",
+      "lang": "es",
+      "group": "Spanish",
+      "gender": "male",
+      "served": true
+    },
+    {
+      "id": "ff_siwis",
+      "name": "Siwis FR",
+      "locale": "fr-FR",
+      "lang": "fr-fr",
+      "group": "French",
+      "gender": "female",
+      "served": true
+    },
+    {
+      "id": "hf_alpha",
+      "name": "Alpha HI",
+      "locale": "hi-IN",
+      "lang": "hi",
+      "group": "Hindi",
+      "gender": "female",
+      "served": false,
+      "unavailableReason": "Hindi phonemization leaks espeak language-switch markers; no Hindi phonemizer is bundled."
+    },
+    {
+      "id": "hf_beta",
+      "name": "Beta HI",
+      "locale": "hi-IN",
+      "lang": "hi",
+      "group": "Hindi",
+      "gender": "female",
+      "served": false,
+      "unavailableReason": "Hindi phonemization leaks espeak language-switch markers; no Hindi phonemizer is bundled."
+    },
+    {
+      "id": "hm_omega",
+      "name": "Omega HI",
+      "locale": "hi-IN",
+      "lang": "hi",
+      "group": "Hindi",
+      "gender": "male",
+      "served": false,
+      "unavailableReason": "Hindi phonemization leaks espeak language-switch markers; no Hindi phonemizer is bundled."
+    },
+    {
+      "id": "hm_psi",
+      "name": "Psi HI",
+      "locale": "hi-IN",
+      "lang": "hi",
+      "group": "Hindi",
+      "gender": "male",
+      "served": false,
+      "unavailableReason": "Hindi phonemization leaks espeak language-switch markers; no Hindi phonemizer is bundled."
+    },
+    {
+      "id": "if_sara",
+      "name": "Sara IT",
+      "locale": "it-IT",
+      "lang": "it",
+      "group": "Italian",
+      "gender": "female",
+      "served": false,
+      "unavailableReason": "Italian is not served by this build (English, French and Spanish only)."
+    },
+    {
+      "id": "im_nicola",
+      "name": "Nicola IT",
+      "locale": "it-IT",
+      "lang": "it",
+      "group": "Italian",
+      "gender": "male",
+      "served": false,
+      "unavailableReason": "Italian is not served by this build (English, French and Spanish only)."
+    },
+    {
+      "id": "jf_alpha",
+      "name": "Alpha JA",
+      "locale": "ja-JP",
+      "lang": "ja",
+      "group": "Japanese",
+      "gender": "female",
+      "served": false,
+      "unavailableReason": "Japanese needs the misaki[ja] phonemizer, which is not bundled; espeak mangles kana."
+    },
+    {
+      "id": "jf_gongitsune",
+      "name": "Gongitsune JA",
+      "locale": "ja-JP",
+      "lang": "ja",
+      "group": "Japanese",
+      "gender": "female",
+      "served": false,
+      "unavailableReason": "Japanese needs the misaki[ja] phonemizer, which is not bundled; espeak mangles kana."
+    },
+    {
+      "id": "jf_nezumi",
+      "name": "Nezumi JA",
+      "locale": "ja-JP",
+      "lang": "ja",
+      "group": "Japanese",
+      "gender": "female",
+      "served": false,
+      "unavailableReason": "Japanese needs the misaki[ja] phonemizer, which is not bundled; espeak mangles kana."
+    },
+    {
+      "id": "jf_tebukuro",
+      "name": "Tebukuro JA",
+      "locale": "ja-JP",
+      "lang": "ja",
+      "group": "Japanese",
+      "gender": "female",
+      "served": false,
+      "unavailableReason": "Japanese needs the misaki[ja] phonemizer, which is not bundled; espeak mangles kana."
+    },
+    {
+      "id": "jm_kumo",
+      "name": "Kumo JA",
+      "locale": "ja-JP",
+      "lang": "ja",
+      "group": "Japanese",
+      "gender": "male",
+      "served": false,
+      "unavailableReason": "Japanese needs the misaki[ja] phonemizer, which is not bundled; espeak mangles kana."
+    },
+    {
+      "id": "pf_dora",
+      "name": "Dora PT",
+      "locale": "pt-BR",
+      "lang": "pt-br",
+      "group": "Portuguese",
+      "gender": "female",
+      "served": false,
+      "unavailableReason": "Portuguese is not served by this build (English, French and Spanish only)."
+    },
+    {
+      "id": "pm_alex",
+      "name": "Alex PT",
+      "locale": "pt-BR",
+      "lang": "pt-br",
+      "group": "Portuguese",
+      "gender": "male",
+      "served": false,
+      "unavailableReason": "Portuguese is not served by this build (English, French and Spanish only)."
+    },
+    {
+      "id": "pm_santa",
+      "name": "Santa PT",
+      "locale": "pt-BR",
+      "lang": "pt-br",
+      "group": "Portuguese",
+      "gender": "male",
+      "served": false,
+      "unavailableReason": "Portuguese is not served by this build (English, French and Spanish only)."
+    },
+    {
+      "id": "zf_xiaobei",
+      "name": "Xiaobei ZH",
+      "locale": "zh-CN",
+      "lang": "cmn",
+      "group": "Chinese",
+      "gender": "female",
+      "served": false,
+      "unavailableReason": "Mandarin needs the misaki[zh] phonemizer, which is not bundled; espeak drops tone marks."
+    },
+    {
+      "id": "zf_xiaoni",
+      "name": "Xiaoni ZH",
+      "locale": "zh-CN",
+      "lang": "cmn",
+      "group": "Chinese",
+      "gender": "female",
+      "served": false,
+      "unavailableReason": "Mandarin needs the misaki[zh] phonemizer, which is not bundled; espeak drops tone marks."
+    },
+    {
+      "id": "zf_xiaoxiao",
+      "name": "Xiaoxiao ZH",
+      "locale": "zh-CN",
+      "lang": "cmn",
+      "group": "Chinese",
+      "gender": "female",
+      "served": false,
+      "unavailableReason": "Mandarin needs the misaki[zh] phonemizer, which is not bundled; espeak drops tone marks."
+    },
+    {
+      "id": "zf_xiaoyi",
+      "name": "Xiaoyi ZH",
+      "locale": "zh-CN",
+      "lang": "cmn",
+      "group": "Chinese",
+      "gender": "female",
+      "served": false,
+      "unavailableReason": "Mandarin needs the misaki[zh] phonemizer, which is not bundled; espeak drops tone marks."
+    },
+    {
+      "id": "zm_yunjian",
+      "name": "Yunjian ZH",
+      "locale": "zh-CN",
+      "lang": "cmn",
+      "group": "Chinese",
+      "gender": "male",
+      "served": false,
+      "unavailableReason": "Mandarin needs the misaki[zh] phonemizer, which is not bundled; espeak drops tone marks."
+    },
+    {
+      "id": "zm_yunxi",
+      "name": "Yunxi ZH",
+      "locale": "zh-CN",
+      "lang": "cmn",
+      "group": "Chinese",
+      "gender": "male",
+      "served": false,
+      "unavailableReason": "Mandarin needs the misaki[zh] phonemizer, which is not bundled; espeak drops tone marks."
+    },
+    {
+      "id": "zm_yunxia",
+      "name": "Yunxia ZH",
+      "locale": "zh-CN",
+      "lang": "cmn",
+      "group": "Chinese",
+      "gender": "male",
+      "served": false,
+      "unavailableReason": "Mandarin needs the misaki[zh] phonemizer, which is not bundled; espeak drops tone marks."
+    },
+    {
+      "id": "zm_yunyang",
+      "name": "Yunyang ZH",
+      "locale": "zh-CN",
+      "lang": "cmn",
+      "group": "Chinese",
+      "gender": "male",
+      "served": false,
+      "unavailableReason": "Mandarin needs the misaki[zh] phonemizer, which is not bundled; espeak drops tone marks."
+    }
+  ]
+}

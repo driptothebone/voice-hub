@@ -1,0 +1,29 @@
+.DS_Store
+.build/
+.build-xcode/
+/build/
+*.egg-info/
+dist-linux/
+dist/
+DerivedData/
+*.xcuserstate
+*.swp
+xcuserdata/
+.swiftpm/
+# Written only by Linux builds: swift-crypto is a Linux-only dependency
+# (VoiceHub/Package.swift, `#if os(Linux)`). macOS has no package dependencies,
+# so SwiftPM there deletes any Package.resolved; committing one would dirty
+# every macOS build.
+/VoiceHub/Package.resolved
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+*.local.json
+Models/
+models/
+VoiceHub_HOME/
+corresponding-source/

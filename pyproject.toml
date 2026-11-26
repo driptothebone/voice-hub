@@ -1,0 +1,28 @@
+# Voice Hub is a macOS app built with Swift (see VoiceHub/). This file only
+# describes the Python packages bundled inside the self-contained app, so
+# requirements/embed-macos-arm64.lock can be compiled from it. It installs no
+# Python code of its own.
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "voicehub"
+version = "1.6.65"
+description = "Python runtime packages bundled inside the Voice Hub macOS app"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+
+[project.optional-dependencies]
+macos-embedded = [
+  "kokoro-onnx==0.5.0",
+  "onnxruntime==1.28.0",
+  "piper-tts==1.8.0",
+  "soundfile==0.14.0",
+]
+
+[tool.setuptools]
+packages = []

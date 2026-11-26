@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- macOS REQUIRES a WidgetKit extension to be sandboxed, or PluginKit /
+	     Notification Center silently refuse to register it (the widget never
+	     appears in the gallery). -->
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<!-- We do NOT use an App Group (its entitlement needs a paid provisioning
+	     profile, which the local self-signed identity can't supply). Instead we
+	     reach the app's shared IPC dir in the REAL home via a temporary-exception
+	     file grant — this one signs fine with a self-signed cert. The widget code
+	     resolves the real home (getpwuid), not the sandbox container. -->
+	<key>com.apple.security.temporary-exception.files.home-relative-path.read-write</key>
+	<array>
+		<string>/Library/Application Support/VoiceHub/</string>
+		<string>/Library/Application Support/VoiceHubCandidate/</string>
+	</array>
+</dict>
+</plist>

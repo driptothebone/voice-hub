@@ -1,0 +1,59 @@
+{
+  "name": "voice-hub-downloadable-release",
+  "version_plist": "VoiceHub/Info-Voice.plist",
+  "output": "VoiceHub/dist/Voice-Hub-{version}-{build}-arm64.dmg",
+  "scratch": [
+    "VoiceHub/dist/Voice Hub.app",
+    "VoiceHub/dist/Voice-Hub-{version}-{build}-arm64.dmg.sha256",
+    "VoiceHub/dist/developer-id"
+  ],
+  "command": [
+    "bash",
+    "scripts/managed-release.sh"
+  ],
+  "verify": [
+    [
+      "hdiutil",
+      "verify",
+      "{artifact}"
+    ]
+  ],
+  "toolchain": [
+    [
+      "swift",
+      "--version"
+    ],
+    [
+      "xcrun",
+      "--sdk",
+      "macosx",
+      "--show-sdk-version"
+    ],
+    [
+      "python3",
+      "--version"
+    ]
+  ],
+  "environment": [
+    "VOICEHUB_DISTRIBUTION_MODE",
+    "VOICEHUB_DEVELOPER_ID",
+    "VOICEHUB_DEVELOPER_TEAM_ID",
+    "VOICEHUB_NOTARIZE",
+    "VOICEHUB_NOTARY_PROFILE",
+    "VOICEHUB_SIGN_IDENTITY",
+    "VOICEHUB_SIGN_KEYCHAIN",
+    "VOICEHUB_FFMPEG_ROOT",
+    "VOICEHUB_WHISPER_RUNTIME_ROOT",
+    "VOICEHUB_SNDFILE_RUNTIME_ROOT",
+    "VOICEHUB_CORRESPONDING_SOURCE",
+    "VOICEHUB_PYTHON_VERSION",
+    "GH_CONFIG_DIR"
+  ],
+  "inputs": [
+    "{env:VOICEHUB_FFMPEG_ROOT}",
+    "{env:VOICEHUB_WHISPER_RUNTIME_ROOT}",
+    "{env:VOICEHUB_SNDFILE_RUNTIME_ROOT}",
+    "{env:VOICEHUB_CORRESPONDING_SOURCE}"
+  ],
+  "reserve_gib": 8
+}

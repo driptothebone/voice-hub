@@ -1,0 +1,198 @@
+import Carbon
+import Foundation
+
+/// Settings › Macros (owner, 2026-10-01): global shortcuts for Voice Hub's
+/// actions, the same for either speech engine. Each action has up to two
+/// shortcuts, recorded by pressing keys (so mouse-button utilities that send
+/// key presses work too). Registered with Carbon `RegisterEventHotKey`, which
+/// needs no Accessibility permission. F16 stays the default for dictation.
+///
+/// Everything here is pure (no registration, no UI) so it is unit-tested.
+enum MacroAction: String, CaseIterable, Codable, Identifiable {
+    case toggleDictation
+    case readSelection
+    case pauseResume
+    case stopSpeech
+
+    var id: String { rawValue }
+
+    /// Localization key of the row title.
+    var titleKey: String {
+        switch self {
+        case .toggleDictation: return "Start/stop dictation"
+        case .readSelection: return "Read selected text aloud"
+        case .pauseResume: return "Pause/resume speech"
+        case .stopSpeech: return "Stop speech"
+        }
+    }
+
+    /// Dictation shortcuts are off while Whisper is off (as the F16 key was).
+    var needsWhisper: Bool { self == .toggleDictation }
+}
+
+/// One of an action's two shortcut slots.
+struct MacroSlot: Hashable {
+    let action: MacroAction
+    let index: Int
+
+    /// Carbon hot-key id: unique per slot, never 0.
+    var hotKeyID: UInt32 {
+        UInt32((MacroAction.allCases.firstIndex(of: action) ?? 0) * MacroBindings.slotCount + index + 1)
+    }
+
+    init(_ action: MacroAction, _ index: Int) {
+        self.action = action
+        self.index = index
+    }
+
+    init?(hotKeyID: UInt32) {
+        let raw = Int(hotKeyID) - 1
+        guard raw >= 0 else { return nil }
+        let actionIndex = raw / MacroBindings.slotCount
+        guard actionIndex < MacroAction.allCases.count else { return nil }
+        self.init(MacroAction.allCases[actionIndex], raw % MacroBindings.slotCount)
+    }
+
+    /// Every slot, in display order.
+    static var all: [MacroSlot] {
+        MacroAction.allCases.flatMap { action in (0..<MacroBindings.slotCount).map { MacroSlot(action, $0) } }
+    }
+}
+
+/// Why a recorded key combination is refused.
+enum MacroShortcutProblem: Equatable {
+    /// A plain typing key (letter, digit, space…) would stop the user typing it.
+    case needsModifier
+    /// A standard macOS shortcut such as ⌘C.
+    case systemShortcut
+}
+
+struct MacroBindings: Equatable {
+    static let slotCount = 2
+    static let defaultsKey = "macros.bindings"
+
+    private var table: [MacroAction: [HotkeyConfig?]]
+
+    /// F16 starts/stops dictation; everything else starts unassigned.
+    static let defaults = MacroBindings(table: [.toggleDictation: [.default, nil]])
+
+    private init(table: [MacroAction: [HotkeyConfig?]]) {
+        var full: [MacroAction: [HotkeyConfig?]] = [:]
+        for action in MacroAction.allCases {
+            let given = table[action] ?? []
+            full[action] = (0..<Self.slotCount).map { $0 < given.count ? given[$0] : nil }
+        }
+        self.table = full
+    }
+
+    func shortcut(_ slot: MacroSlot) -> HotkeyConfig? {
+        guard slot.index >= 0, slot.index < Self.slotCount else { return nil }
+        return table[slot.action]?[slot.index] ?? nil
+    }
+
+    mutating func set(_ shortcut: HotkeyConfig?, for slot: MacroSlot) {
+        guard slot.index >= 0, slot.index < Self.slotCount else { return }
+        table[slot.action]?[slot.index] = shortcut
+    }
+
+    /// The action's first assigned shortcut (shown on the dictation card).
+    func primary(_ action: MacroAction) -> HotkeyConfig? {
+        (0..<Self.slotCount).lazy.compactMap { shortcut(MacroSlot(action, $0)) }.first
+    }
+
+    /// Other slots holding the same shortcut as `slot`.
+    func conflicts(for slot: MacroSlot) -> [MacroSlot] {
+        guard let mine = shortcut(slot) else { return [] }
+        return MacroSlot.all.filter { $0 != slot && shortcut($0) == mine }
+    }
+
+    /// The slots to register now, with their shortcuts. A shortcut used twice
+    /// is registered once, for its first slot in display order; dictation is
+    /// skipped while Whisper is off.
+    func registrable(whisperOn: Bool) -> [(slot: MacroSlot, shortcut: HotkeyConfig)] {
+        var seen = Set<HotkeyConfig>()
+        var out: [(slot: MacroSlot, shortcut: HotkeyConfig)] = []
+        for slot in MacroSlot.all {
+            guard let shortcut = shortcut(slot), !seen.contains(shortcut) else { continue }
+            seen.insert(shortcut)
+            if slot.action.needsWhisper && !whisperOn { continue }
+            out.append((slot, shortcut))
+        }
+        return out
+    }
+
+    /// Plain typing keys and standard macOS shortcuts would hijack normal use
+    /// in every app, so they are refused when recorded.
+    static func problem(with shortcut: HotkeyConfig) -> MacroShortcutProblem? {
+        let mods = shortcut.modifiers & UInt32(cmdKey | optionKey | controlKey | shiftKey)
+        if mods == 0 || mods == UInt32(shiftKey) {
+            return functionKeys.contains(Int(shortcut.keyCode)) ? nil : .needsModifier
+        }
+        if mods == UInt32(cmdKey), commandReserved.contains(Int(shortcut.keyCode)) { return .systemShortcut }
+        if mods == UInt32(cmdKey | shiftKey), shortcut.keyCode == UInt32(kVK_ANSI_Z) { return .systemShortcut }
+        return nil
+    }
+
+    private static let functionKeys: Set<Int> = [
+        kVK_F1, kVK_F2, kVK_F3, kVK_F4, kVK_F5, kVK_F6, kVK_F7, kVK_F8, kVK_F9, kVK_F10,
+        kVK_F11, kVK_F12, kVK_F13, kVK_F14, kVK_F15, kVK_F16, kVK_F17, kVK_F18, kVK_F19, kVK_F20,
+    ]
+
+    /// ⌘ + these is Copy, Paste, Cut, Undo, Select All, Quit, Close, Save, New,
+    /// Open, Print, Find, app switching and Spotlight.
+    private static let commandReserved: Set<Int> = [
+        kVK_ANSI_C, kVK_ANSI_V, kVK_ANSI_X, kVK_ANSI_Z, kVK_ANSI_A, kVK_ANSI_Q, kVK_ANSI_W,
+        kVK_ANSI_S, kVK_ANSI_N, kVK_ANSI_O, kVK_ANSI_P, kVK_ANSI_F, kVK_Tab, kVK_Space,
+    ]
+
+    // MARK: - Persistence
+
+    private struct Stored: Codable {
+        var keyCode: UInt32
+        var modifiers: UInt32
+    }
+
+    /// Saved bindings, or — on first launch with Macros — the defaults with the
+    /// dictation key the user had chosen before (`legacyDictation`).
+    static func load(from defaults: UserDefaults, legacyDictation: HotkeyConfig?) -> MacroBindings {
+        if let data = defaults.data(forKey: defaultsKey),
+           let stored = try? JSONDecoder().decode([String: [Stored?]].self, from: data) {
+            var table: [MacroAction: [HotkeyConfig?]] = [:]
+            for (key, slots) in stored {
+                guard let action = MacroAction(rawValue: key) else { continue }
+                table[action] = slots.map { $0.map { HotkeyConfig(keyCode: $0.keyCode, modifiers: $0.modifiers) } }
+            }
+            return MacroBindings(table: table)
+        }
+        var bindings = Self.defaults
+        if let legacyDictation { bindings.set(legacyDictation, for: MacroSlot(.toggleDictation, 0)) }
+        return bindings
+    }
+
+    func save(to defaults: UserDefaults) {
+        var stored: [String: [Stored?]] = [:]
+        for action in MacroAction.allCases {
+            stored[action.rawValue] = (0..<Self.slotCount).map { index in
+                shortcut(MacroSlot(action, index)).map { Stored(keyCode: $0.keyCode, modifiers: $0.modifiers) }
+            }
+        }
+        if let data = try? JSONEncoder().encode(stored) { defaults.set(data, forKey: Self.defaultsKey) }
+    }
+}
+
+/// How one assigned slot fared at registration.
+enum MacroRegistration: Equatable {
+    case active
+    /// Not live right now (dictation while Whisper is off, or while recording).
+    case off
+    /// The same shortcut is assigned to an earlier slot, which gets it.
+    case duplicate
+    /// macOS refused it, usually because another app already uses it.
+    case failed(OSStatus)
+
+    /// Refused because another app (or macOS) already registered it.
+    var takenElsewhere: Bool {
+        if case .failed(let status) = self { return status == OSStatus(eventHotKeyExistsErr) }
+        return false
+    }
+}
