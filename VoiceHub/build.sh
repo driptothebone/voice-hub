@@ -364,8 +364,16 @@ bundle() {
   # leaked both into earlier DMGs. Rebuild the input from a neutral path instead.
   local builder_name; builder_name="$(id -un)"
   local leak_patterns=(-e "$HOME/")
-  [ "${#builder_name}" -lt 4 ] || leak_patterns+=(-e "$builder_name")
-  local leaks; leaks="$(grep -rlaF "${leak_patterns[@]}" "$appdir" || true)"
+  local leaks
+  if [ "${GITHUB_ACTIONS:-}" = true ] && [ "${RUNNER_ENVIRONMENT:-}" = github-hosted ] && [ "$builder_name" = runner ]; then
+    # The standard hosted account name can occur inside Swift symbol names.
+    # Keep the full home-path check and reject the account name as a whole word.
+    leaks="$(grep -rlaF "${leak_patterns[@]}" "$appdir" || true)"
+    leaks+="$(grep -rlaFw -e "$builder_name" "$appdir" || true)"
+  else
+    [ "${#builder_name}" -lt 4 ] || leak_patterns+=(-e "$builder_name")
+    leaks="$(grep -rlaF "${leak_patterns[@]}" "$appdir" || true)"
+  fi
   [ -z "$leaks" ] || {
     echo "FATAL: the app contains this machine's home path or user name:" >&2
     echo "$leaks" >&2

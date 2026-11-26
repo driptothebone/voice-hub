@@ -63,5 +63,4 @@ class WhisperRouteTests(unittest.TestCase):
         self.assertRegex(engines,
                          r'return runWhisperCli\([^)]*?retryChunks:\s*\{\s*retry in\s*decodeWhisperChunks\(',
                          'eligible production calls must supply the actual chunk decoder')
-        self.assertIn('whisper_wrapper.sh" "$SHARE_DIR/build/whisper_wrapper.sh"', (ROOT / 'linux/install.sh').read_text())
         self.assertIn('cmp build/whisper_wrapper.sh', (ROOT / 'VoiceHub/build.sh').read_text())

@@ -77,7 +77,8 @@ time.sleep(10)
     def test_file_growth_is_bounded(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / 'oversize'
-            result = self.supervised(f'open({str(output)!r}, "wb").write(b"x" * 100000)')
+            # Surface write errors during close rather than in an implicit finalizer.
+            result = self.supervised(f'with open({str(output)!r}, "wb") as handle: handle.write(b"x" * 100000)')
             self.assertNotEqual(result.returncode, 0)
             self.assertLessEqual(output.stat().st_size, 4096)
 
