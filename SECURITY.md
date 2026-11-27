@@ -2,7 +2,7 @@
 
 ## Supported release
 
-Security fixes target the latest public release. The first public macOS release is 1.6.62.
+Security fixes target the latest public release. The first public macOS release is 1.6.65.
 
 ## Reporting a vulnerability
 
