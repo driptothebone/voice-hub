@@ -241,9 +241,9 @@ def main() -> int:
     allowed_images = {
         "docs/images/voice-hub-header.png": "9a1e362eae97a5e5ce68f6502ef33f8c164be83ab7b893c37763925c385085cd",
         "docs/images/voice-hub-retro.png": "392558fdcab1fc175ad3adea982725c8ac61a5e13f34a5da592404db279cda62",
-        "docs/images/voice-hub-retro-popover.png": "9ee35631dc1282a0a165f016b6b933445c34cb1eda9cc8a7e7adee1144ba80c4",
-        "docs/images/voice-hub-standard-popover.png": "d8711f78c7a85558f1e8b21d22b76ceda48f03e260ff713b0fe053cf2297aeb8",
-        "docs/images/voice-hub-retro-settings-macros.png": "68a55155c3f74f4632f0e31911fadf482cf89bef7a35b248ccbb034742f07259",
+        "docs/images/voice-hub-retro-popover.png": "3b8c7b6d6a30e06274e2ffea7f9358836b48742de1336fe62bdc1fc4bffd7741",
+        "docs/images/voice-hub-standard-popover.png": "2109a88488efdfa7c0bd1780b0eb7686a0c948fc6360013eb272aed4e2f3615a",
+        "docs/images/voice-hub-retro-settings-macros.png": "e103603ff1bff11569cda9fb911939deaf7805566d075d2115f2ce82977b482d",
     }
     forbidden_suffixes = {
         ".app", ".dmg", ".onnx", ".bin", ".wav", ".mp3", ".ogg",
