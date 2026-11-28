@@ -1,0 +1,9 @@
+# Python packages for Kokoro and Piper on Linux (voice-hub-server runs them as
+# subprocesses through VoiceHub/kokoro-synth.sh and `python -m piper`). Same
+# top-level pins as the macOS bundle (pyproject.toml, extra macos-embedded);
+# requirements/linux.lock is compiled from this file, constrained to the
+# versions in requirements/embed-macos-arm64.lock, for x86_64 and aarch64.
+kokoro-onnx==0.5.0
+onnxruntime==1.28.0
+piper-tts==1.8.0
+soundfile==0.14.0

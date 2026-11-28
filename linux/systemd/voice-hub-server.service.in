@@ -1,0 +1,23 @@
+# Voice Hub headless speech server, as a systemd user service.
+# linux/install.sh fills in @BINDIR@ and installs this file as
+# ~/.config/systemd/user/voice-hub-server.service.
+#
+# The server listens on 127.0.0.1:8788 only. Other devices can reach it only
+# after you switch on Local network or Tailscale (voice-hub --yes network lan on /
+# voice-hub --yes network tailscale on) AND create an API key (voice-hub keys create).
+# Optional environment overrides (VOICEHUB_SERVER_PORT, VOICEHUB_WHISPER_CLI,
+# ...) go in ~/.config/voicehub/voice-hub-server.env, one NAME=value per line.
+[Unit]
+Description=Voice Hub speech server (Whisper, Kokoro, Piper)
+
+[Service]
+Type=simple
+EnvironmentFile=-%E/voicehub/voice-hub-server.env
+ExecStart=@BINDIR@/voice-hub-server
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+UMask=0077
+
+[Install]
+WantedBy=default.target

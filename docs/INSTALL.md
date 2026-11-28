@@ -1,7 +1,8 @@
 # Install Voice Hub for macOS
 
-Voice Hub is available for macOS only (Apple silicon, macOS 14 or later).
-A Linux version is planned but not available yet.
+The Voice Hub app is available for macOS (Apple silicon, macOS 14 or later).
+To run an experimental headless speech server on Linux, see
+[Voice Hub on Linux](../linux/README.md).
 
 Starting with 1.6.62, releases are signed with an Apple Developer ID Application
 certificate and notarized by Apple. The notarization ticket is stapled to the

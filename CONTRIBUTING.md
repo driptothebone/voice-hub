@@ -9,7 +9,7 @@
 
 ## Quality gates
 
-Voice Hub is macOS only for now. Linux is planned but not available yet. Run these gates:
+Run these gates on macOS. For the experimental Linux server, also run the checks in [linux/README.md](linux/README.md#developing) on Linux:
 
 ```bash
 cd VoiceHub

@@ -1,0 +1,127 @@
+name: Linux
+# Manual only (owner 2026-09-29): tests run on the Mac; use this clean-VM run before a user release.
+# `test` builds and tests the headless Swift server (voice-hub-server) from VoiceHub/.
+# `install` runs linux/install.sh on a clean machine as linux/README.md describes, downloads
+# the smallest models and checks a real text-to-speech and speech-to-text round trip.
+on:
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    env:
+      SWIFT_VERSION: 6.4.2
+      # SHA-256 of swift-6.4.2-RELEASE-ubuntu24.04.tar.gz (x86_64) from download.swift.org;
+      # its .sig verifies against https://www.swift.org/keys/all-keys.asc. Update both together.
+      SWIFT_SHA256: 2e9ebec040ad459dd89a6d093a02d8314939135104850fae4d5c0f174fb3ba8c
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Swift's Ubuntu 24.04 dependencies and libcurl4-openssl-dev (static Foundation links the
+      # system libcurl). python3 runs helper_supervisor.py, which launches every helper and
+      # decoder; ffmpeg lets the lossless TTS test run instead of skipping.
+      - name: Install build and test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            binutils git gnupg2 libc6-dev libcurl4-openssl-dev libedit2 libgcc-13-dev \
+            libncurses-dev libpython3-dev libsqlite3-0 libstdc++-13-dev libxml2-dev \
+            libz3-dev pkg-config tzdata unzip zlib1g-dev \
+            python3 ffmpeg
+      - name: Install Swift ${{ env.SWIFT_VERSION }}
+        run: |
+          archive="swift-${SWIFT_VERSION}-RELEASE-ubuntu24.04.tar.gz"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$archive" \
+            "https://download.swift.org/swift-${SWIFT_VERSION}-release/ubuntu2404/swift-${SWIFT_VERSION}-RELEASE/$archive"
+          echo "$SWIFT_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+          mkdir "$RUNNER_TEMP/swift"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/swift" --strip-components=1
+          rm "$RUNNER_TEMP/$archive"
+          echo "$RUNNER_TEMP/swift/usr/bin" >> "$GITHUB_PATH"
+      - name: Swift toolchain in use
+        run: |
+          command -v swift
+          swift --version
+      - name: Shared Whisper route and wrapper tests
+        run: python3 -B -m unittest discover -s scripts/tests -p 'test_whisper_*.py'
+      - run: swift build
+        working-directory: VoiceHub
+      - name: swift test (throwaway data folder)
+        run: |
+          VOICEHUB_APP_SUPPORT_DIR="$(mktemp -d "$RUNNER_TEMP/voicehub-support.XXXXXX")"
+          export VOICEHUB_APP_SUPPORT_DIR
+          swift test
+        working-directory: VoiceHub
+      - name: Release link, as linux/install.sh builds it (static Swift runtime, system libcurl)
+        run: |
+          swift build -c release --static-swift-stdlib --product voice-hub-server
+          swift build -c release --static-swift-stdlib --product voice-hub
+        working-directory: VoiceHub
+
+  install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      SWIFT_VERSION: 6.4.2
+      SWIFT_SHA256: 2e9ebec040ad459dd89a6d093a02d8314939135104850fae4d5c0f174fb3ba8c
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Everything the installer and the server write stays in the runner's temp folder.
+      - name: Throwaway install and data folders
+        run: |
+          {
+            echo "PREFIX=$RUNNER_TEMP/prefix"
+            echo "XDG_DATA_HOME=$RUNNER_TEMP/data"
+            echo "XDG_CONFIG_HOME=$RUNNER_TEMP/config"
+            echo "XDG_CACHE_HOME=$RUNNER_TEMP/cache"
+          } >> "$GITHUB_ENV"
+      # The packages linux/README.md lists, plus Swift's own Ubuntu 24.04 dependencies.
+      - name: Install the packages from linux/README.md
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            python3 python3-venv ffmpeg git cmake build-essential libcurl4-openssl-dev \
+            binutils gnupg2 libc6-dev libedit2 libgcc-13-dev libncurses-dev libpython3-dev \
+            libsqlite3-0 libstdc++-13-dev libxml2-dev libz3-dev pkg-config tzdata unzip zlib1g-dev
+      - name: Install Swift ${{ env.SWIFT_VERSION }}
+        run: |
+          archive="swift-${SWIFT_VERSION}-RELEASE-ubuntu24.04.tar.gz"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$archive" \
+            "https://download.swift.org/swift-${SWIFT_VERSION}-release/ubuntu2404/swift-${SWIFT_VERSION}-RELEASE/$archive"
+          echo "$SWIFT_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+          mkdir "$RUNNER_TEMP/swift"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/swift" --strip-components=1
+          rm "$RUNNER_TEMP/$archive"
+          echo "$RUNNER_TEMP/swift/usr/bin" >> "$GITHUB_PATH"
+      - name: linux/install.sh (no systemd service on the runner)
+        run: ./linux/install.sh --prefix "$PREFIX" --no-service --jobs "$(nproc)"
+      - name: Start voice-hub-server
+        run: |
+          "$PREFIX/bin/voice-hub-server" > "$RUNNER_TEMP/server.log" 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -fsS http://127.0.0.1:8788/health > "$RUNNER_TEMP/health.json" 2>/dev/null && break
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/health.json"
+      - name: Download the smallest models
+        run: |
+          "$PREFIX/bin/voice-hub" models download kokoro
+          "$PREFIX/bin/voice-hub" models download base
+          "$PREFIX/bin/voice-hub" settings set stt.model base
+          "$PREFIX/bin/voice-hub" doctor || true
+      - name: Text to speech and back, through the voice-hub command
+        run: |
+          cd "$RUNNER_TEMP"
+          "$PREFIX/bin/voice-hub" speak "Hello from the Linux speech server." --out cli.wav
+          "$PREFIX/bin/voice-hub" --json transcribe cli.wav --language en | tail -n 1 | tee cli.json
+          grep -qi 'linux' cli.json
+      - name: Text to speech and back, through the HTTP API
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsS -X POST -H 'Content-Type: application/json' \
+            -d '{"text":"Testing the speech server over HTTP.","voice":"River"}' \
+            http://127.0.0.1:8788/tts -o http.wav
+          curl -fsS -X POST --data-binary @http.wav 'http://127.0.0.1:8788/stt?language=en' | tee http.json
+          grep -qi 'speech server' http.json
+      - name: Server log
+        if: always()
+        run: tail -n 100 "$RUNNER_TEMP/server.log" || true

@@ -604,34 +604,42 @@ class PublicSnapshotExportTests(unittest.TestCase):
         }
         self.assertEqual(swift_files - allowlist, set())
 
-    def test_public_export_is_macos_only(self) -> None:
-        # Owner decision: the first public release is macOS only. The Linux
-        # service stays in the private repository until it ships later.
-        allowlist = [
+    LINUX_SETUP_PATHS = (
+        ".github/workflows/linux.yml",
+        "linux/.gitignore",
+        "linux/README.md",
+        "linux/build-whisper.sh",
+        "linux/install-tts-runtime.sh",
+        "linux/install.sh",
+        "linux/systemd/voice-hub-server.service.in",
+        "linux/tts-requirements.in",
+        "requirements/linux.lock",
+    )
+
+    def test_public_export_includes_linux_server_setup(self) -> None:
+        # Owner decision (2026-11-28): the public source ships the experimental
+        # Linux headless server and its setup, so a Mac can use a Linux speech
+        # server built from public source. The download stays macOS only.
+        allowlist = {
             line.strip() for line in (
                 REPOSITORY_ROOT / "scripts" / "public-source-allowlist.txt"
             ).read_text(encoding="utf-8").splitlines()
             if line.strip() and not line.lstrip().startswith("#")
-        ]
-        linux_paths = [
-            path for path in allowlist
-            if path.startswith("linux/")
-            or path == ".github/workflows/linux.yml"
-            or path == "requirements/linux.lock"
-        ]
-        self.assertEqual(linux_paths, [])
-        for relative in ("README.md", "docs/INSTALL.md"):
+        }
+        for relative in self.LINUX_SETUP_PATHS:
+            self.assertIn(relative, allowlist)
+            self.assertTrue((REPOSITORY_ROOT / relative).is_file(), relative)
+        for relative in ("README.md", "docs/INSTALL.md", "CONTRIBUTING.md"):
             text = (REPOSITORY_ROOT / relative).read_text(encoding="utf-8")
-            self.assertNotIn("linux/README.md", text, relative)
-            self.assertIn("Linux version is planned but not available yet", text, relative)
+            self.assertIn("linux/README.md", text, relative)
+            self.assertNotIn("planned but not available", text, relative)
 
     def test_linux_readme_discloses_experimental_status(self) -> None:
         relative = "linux/README.md"
-        if omitted_from_public_export(relative):
-            self.skipTest("the Linux service is private-only")
         text = (REPOSITORY_ROOT / relative).read_text(encoding="utf-8")
         self.assertIn("**Status: experimental.**", text)
-        self.assertIn("excluded from the public source export", text)
+        self.assertIn("there is no\n> packaged Linux release yet", text)
+        self.assertNotIn("Private development source", text)
         # Say exactly where it was run, and what has not been run yet.
         self.assertIn("one x86_64 Debian 13 machine", text)
         self.assertIn("On ARM64 (an NVIDIA GB10 machine", text)
@@ -680,8 +688,6 @@ class PublicSnapshotExportTests(unittest.TestCase):
         # Linux runs the Swift voice-hub-server; the old Python service
         # (linux/voicehub_linux, linux/pyproject.toml) is gone.
         install_path = "linux/install.sh"
-        if omitted_from_public_export(install_path):
-            self.skipTest("the Linux server is private-only")
         self.assertFalse((REPOSITORY_ROOT / "linux" / "voicehub_linux").exists())
         self.assertFalse((REPOSITORY_ROOT / "linux" / "pyproject.toml").exists())
         install = (REPOSITORY_ROOT / install_path).read_text(encoding="utf-8")

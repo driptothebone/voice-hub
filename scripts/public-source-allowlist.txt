@@ -448,3 +448,14 @@ VoiceHub/Tests/VoiceCoreTests/LongReadAloudTests.swift
 VoiceHub/Sources/VoiceCore/ThrowawayDefaults.swift
 VoiceHub/Tests/VoiceCoreTests/ThrowawayDefaultsTests.swift
 scripts/tests/test_throwaway_defaults.py
+
+# Linux headless speech server setup (experimental; source build only)
+.github/workflows/linux.yml
+linux/.gitignore
+linux/README.md
+linux/build-whisper.sh
+linux/install-tts-runtime.sh
+linux/install.sh
+linux/systemd/voice-hub-server.service.in
+linux/tts-requirements.in
+requirements/linux.lock

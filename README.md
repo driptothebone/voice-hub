@@ -5,7 +5,7 @@
   <p><sub>Part of the <strong>tic-tools</strong> suite: Visualizer · Voice Hub · Snippet Bar · Services Hub</sub></p>
 </div>
 
-Voice Hub is a menu-bar app for people who would rather speak than type, transcribe voice notes, or listen to text. It runs on Apple-silicon Macs with macOS 14 or later. No account or subscription is needed. Voice Hub is macOS only for now; a Linux version is planned but not available yet.
+Voice Hub is a menu-bar app for people who would rather speak than type, transcribe voice notes, or listen to text. It runs on Apple-silicon Macs with macOS 14 or later. No account or subscription is needed. On Linux, Voice Hub runs as an experimental headless speech server that your Mac can send dictation and read-aloud to; you build it from source, with no Linux desktop app yet. See [Voice Hub on Linux](linux/README.md).
 
 Voice Hub works on its own; it does not need Services Hub. Dictation, read-aloud, model downloads and switches, the optional HTTP API, and the local `voice-hub` command are owned by Voice Hub. Services Hub can optionally mirror the API switch; leaving it uninstalled or closed does not disable these features. See [standalone operation](docs/ARCHITECTURE.md#standalone-operation) for the runtime boundaries.
 
@@ -171,7 +171,7 @@ Replace the example address with the Mac’s numeric Tailscale address (shown by
 
 ## Limits and troubleshooting
 
-- **Platform:** macOS 14+ on Apple silicon; the Mac release does not run on Intel or Windows. Linux is planned but not available yet. The Whisper large-v3 model needs about 3.1 GB to download and at least 3.7 GB free for installation (large-v3-turbo about 1.6 GB); repair may need more. Heavy/long transcription uses CPU/GPU, memory and time, and the API limits audio uploads to 512 MiB.
+- **Platform:** macOS 14+ on Apple silicon; the Mac release does not run on Intel or Windows. Linux has the headless server only ([linux/README.md](linux/README.md)): no dictation, hotkeys or read-aloud on the Linux machine itself. The Whisper large-v3 model needs about 3.1 GB to download and at least 3.7 GB free for installation (large-v3-turbo about 1.6 GB); repair may need more. Heavy/long transcription uses CPU/GPU, memory and time, and the API limits audio uploads to 512 MiB.
 - **No dictation?** Run `voice-hub doctor`, or check **Settings → Models**: download or **Verify / Repair** the Whisper model and ensure Whisper is on. Then check **System Settings → Privacy & Security → Microphone**. F16 may be missing or taken on some keyboards; change the shortcut in Settings.
 - **Text did not appear?** Check the queue, **Insert**, **Copy Last** or **Recent**. Review Accessibility/Automation approvals if you want automatic insertion. The app deliberately avoids pasting into a destination it detects as changed.
 - **No voice or command-line connection?** Confirm Kokoro is downloaded and on in Models. For the command, keep the app running (exit code 3 means it is not; run `voice-hub app launch`) and check that `~/.local/bin` is on `PATH`. Over HTTP from another device (or with **Require a key from this Mac too** on), `401` means the key is missing, wrong, expired or revoked, and `403` means the key lacks the needed scope; if that device’s network is closed, the connection can be refused or return `403 network_closed`. See the [API reference](docs/API.md#401-and-403). See [CLI.md](docs/CLI.md) and [permissions](docs/PERMISSIONS.md).
