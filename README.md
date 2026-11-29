@@ -5,11 +5,11 @@
   <p><sub>Part of the <strong>tic-tools</strong> suite: Visualizer · Voice Hub · Snippet Bar · Services Hub</sub></p>
 </div>
 
-Voice Hub is a menu-bar app for people who would rather speak than type, transcribe voice notes, or listen to text. It runs on Apple-silicon Macs with macOS 14 or later. No account or subscription is needed. On Linux, Voice Hub runs as an experimental headless speech server that your Mac can send dictation and read-aloud to; you build it from source, with no Linux desktop app yet. See [Voice Hub on Linux](linux/README.md).
+Voice Hub is a menu-bar app for people who would rather speak than type, transcribe voice notes, or listen to text. It runs on Apple-silicon Macs with macOS 14 or later. No account or subscription is needed. There is no Linux desktop app yet. See [Linux](#linux) for what runs there.
 
 Voice Hub works on its own; it does not need Services Hub. Dictation, read-aloud, model downloads and switches, the optional HTTP API, and the local `voice-hub` command are owned by Voice Hub. Services Hub can optionally mirror the API switch; leaving it uninstalled or closed does not disable these features. See [standalone operation](docs/ARCHITECTURE.md#standalone-operation) for the runtime boundaries.
 
-### Two looks, the same voice tools
+## Two looks
 
 **Retro CRT is the fun default** for new installs. Prefer native macOS controls? Choose **Settings → Appearance → Theme → Standard** — one switch away. Your saved theme choice is preserved on upgrade.
 
@@ -17,7 +17,7 @@ Voice Hub works on its own; it does not need Services Hub. Dictation, read-aloud
 |---|---|
 | <img src="docs/images/voice-hub-retro-popover.png" width="420" alt="Voice Hub in the Retro CRT theme" /> | <img src="docs/images/voice-hub-standard-popover.png" width="420" alt="Voice Hub in the Standard theme" /> |
 
-## Install and first run
+## Install
 
 1. Download the versioned `.dmg` and matching `.sha256` from [Releases](https://github.com/driptothebone/voice-hub/releases), check the download as shown in the [installation guide](docs/INSTALL.md), and drag **Voice Hub.app** into **Applications**. Open the copy in Applications, not the disk image.
 2. Version **1.6.65** is signed with Apple Developer ID and notarized, with the ticket stapled to the DMG. Click **Open** if macOS asks you to confirm the download. If it still blocks the app, see the [installation guide](docs/INSTALL.md); do not disable Gatekeeper or strip quarantine. Voice Hub opens its Dashboard; the gear there or in the menu bar opens Settings.
@@ -26,7 +26,7 @@ Voice Hub works on its own; it does not need Services Hub. Dictation, read-aloud
 
 The download needs internet access; once a model is installed, speech processing works offline. **Check for Updates** (or `voice-hub update check`) makes a GitHub request only when you use it and does not install updates. [Full installation and troubleshooting steps](docs/INSTALL.md).
 
-### What macOS asks you to approve
+### Approvals macOS asks you for
 
 macOS asks for approvals as you use the features that need them. Voice Hub never asks you to turn off a protection.
 
@@ -40,19 +40,17 @@ macOS asks for approvals as you use the features that need them. Voice Hub never
 
 No Screen Recording, Input Monitoring, Full Disk Access, Camera or Contacts access. Voice Hub uses the macOS Keychain only if you add a speech server: it then stores that server's key there, and nowhere else. `voice-hub doctor` shows what is approved and the exact click for anything missing. [Permissions explained](docs/PERMISSIONS.md).
 
-## How it works
+## How to use it
 
 1. **Speak → text:** Start dictation, speak, then stop. Whisper transcribes the recording on your Mac; Voice Hub inserts the result if the destination is still safe, or keeps it for **Insert** or **Copy Last**.
 2. **Text → speech:** Select text in another app and use **Speak Selection**, or paste it into Voice Hub and click **Speak**. Kokoro generates the audio locally and plays it through your chosen speaker.
 3. **Download once, use offline:** Models stay on your Mac. Internet is needed for the explicit model downloads and manual update checks, not for dictation or read-aloud.
 
-**Settings live in the Dashboard window, not inside the menu-bar popover.** Click the wide rectangular gear to open that window on Settings. The small grey footer links are **Dashboard** at bottom-left and **Quit** at bottom-right. Only one copy of Voice Hub runs at a time; opening it again brings up the existing copy.
-
-## How to use it
-
 - **Dictation:** Click **Dictate** or press F16 to start, then press again or click **Stop & Transcribe**. Local whisper.cpp runs Whisper **large-v3** by default (or large-v3-turbo if you choose it); Voice Hub never silently substitutes another model. It queues recordings durably and handles one transcription at a time; you can start another recording while it works. The menu-bar state shows recording or queue progress. Audio at least 90 seconds long is split into shorter pieces, though long recordings still take time and can fail if conversion or a chunk fails.
 - **Delivery and history:** Voice Hub chooses the destination when you stop recording and checks it before inserting. If the destination changed, it holds the text and offers **Insert**; **Copy Last** and **Recent** let you retrieve transcripts. Recent keeps up to 20 entries on disk. If automatic insertion is blocked, use the clipboard/manual paste. Turn on **Also copy each transcript to the clipboard** if you always want a copy there. Accessibility improves destination checks but is not required for the hotkey.
 - **Read aloud:** Select text in another app and click **Speak Selection**, or type/paste into Voice Hub and click **Speak**. Uses Kokoro, a one-time 354 MB download in **Settings → Models**. Pick and preview voices and set the reading **Speed** in **Settings → Text to speech**. Use **Pause/Resume** to continue from the same place, or **Stop** to end the reading.
+
+**Settings live in the Dashboard window, not inside the menu-bar popover.** Click the wide rectangular gear to open that window on Settings. The small grey footer links are **Dashboard** at bottom-left and **Quit** at bottom-right. Only one copy of Voice Hub runs at a time; opening it again brings up the existing copy.
 
 ### Where to find Settings
 
@@ -135,7 +133,7 @@ voice-hub doctor                           # approvals, models and network, with
 
 Every command has `--help` and `--json`, and uses [documented exit codes](docs/CLI.md#exit-codes). Use `--yes` to confirm destructive actions in scripts; the CLI also requires it for actions that share a secret or grant access. If the app is not running, the command says so (exit code 3); `voice-hub app launch` starts it. The command cannot click macOS approvals for you (first-open confirmation, Microphone, Accessibility, Automation, Local Network, firewall); `voice-hub doctor` says which ones are missing and where to click. Full reference: [CLI.md](docs/CLI.md). Setting Voice Hub up with a coding agent? Point it at the [agent setup guide](docs/AGENT-SETUP.md).
 
-## Use with Hermes or other agents
+### Use with Hermes or other agents
 
 **On the same Mac, no key is needed by default.** Agents such as Hermes can use Voice Hub as their speech provider through two small command adapters: one posts an audio file to `http://127.0.0.1:8788/stt` and saves the returned `text`; the other posts `{"text": "...", "voice": "River"}` to `http://127.0.0.1:8788/tts` and saves the WAV it gets back. Turn on the API first (**Enable local API**, or `voice-hub --yes network api on`).
 
@@ -171,10 +169,14 @@ Replace the example address with the Mac’s numeric Tailscale address (shown by
 
 ## Limits and troubleshooting
 
-- **Platform:** macOS 14+ on Apple silicon; the Mac release does not run on Intel or Windows. Linux has the headless server only ([linux/README.md](linux/README.md)): no dictation, hotkeys or read-aloud on the Linux machine itself. The Whisper large-v3 model needs about 3.1 GB to download and at least 3.7 GB free for installation (large-v3-turbo about 1.6 GB); repair may need more. Heavy/long transcription uses CPU/GPU, memory and time, and the API limits audio uploads to 512 MiB.
+- **Platform:** macOS 14+ on Apple silicon; the Mac release does not run on Intel or Windows. Linux has the headless server only. See [Linux](#linux). The Whisper large-v3 model needs about 3.1 GB to download and at least 3.7 GB free for installation (large-v3-turbo about 1.6 GB); repair may need more. Heavy/long transcription uses CPU/GPU, memory and time, and the API limits audio uploads to 512 MiB.
 - **No dictation?** Run `voice-hub doctor`, or check **Settings → Models**: download or **Verify / Repair** the Whisper model and ensure Whisper is on. Then check **System Settings → Privacy & Security → Microphone**. F16 may be missing or taken on some keyboards; change the shortcut in Settings.
 - **Text did not appear?** Check the queue, **Insert**, **Copy Last** or **Recent**. Review Accessibility/Automation approvals if you want automatic insertion. The app deliberately avoids pasting into a destination it detects as changed.
 - **No voice or command-line connection?** Confirm Kokoro is downloaded and on in Models. For the command, keep the app running (exit code 3 means it is not; run `voice-hub app launch`) and check that `~/.local/bin` is on `PATH`. Over HTTP from another device (or with **Require a key from this Mac too** on), `401` means the key is missing, wrong, expired or revoked, and `403` means the key lacks the needed scope; if that device’s network is closed, the connection can be refused or return `403 network_closed`. See the [API reference](docs/API.md#401-and-403). See [CLI.md](docs/CLI.md) and [permissions](docs/PERMISSIONS.md).
+
+## Linux
+
+There is no Linux desktop app yet. On Linux, Voice Hub is an experimental headless speech server that you build from source. Your Mac can send dictation and read-aloud to it. On the Linux machine itself, the `voice-hub` command can transcribe audio files and save text as speech audio, but there is no dictation, hotkeys or read-aloud there. Setup is in [Voice Hub on Linux](linux/README.md).
 
 ## Build from source
 
