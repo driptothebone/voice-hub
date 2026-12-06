@@ -1,5 +1,6 @@
 # Exact tracked paths copied into a public source snapshot.
 # Private-repository paths that are not listed remain private and are omitted.
+.github/ISSUE_TEMPLATE/task.md
 .github/workflows/ci.yml
 .github/workflows/macos.yml
 .gitignore
