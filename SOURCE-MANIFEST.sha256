@@ -1,5 +1,5 @@
 b64b9b2454a9baa8dfc697223f2e6b4c67ebfe70761ca4faff60cc1cd0ef0708  .github/ISSUE_TEMPLATE/task.md
-4fd10d4969e20c91a5bb734b422adf958de47309d70a36de1ebb2d5b05bcfbff  .github/workflows/ci.yml
+6cd1afe04db6b1d61a27db5602c25b9ea15f01a1c9aace3ee1487fab686611e7  .github/workflows/ci.yml
 507941f03199947462a80537997a24f54d96b82aa7e6611aae9987234adc2c2f  .github/workflows/linux.yml
 917fe04e554733006846c0276d31e15022a9186011554e771f6a17dc40faf2b6  .github/workflows/macos.yml
 ba92cd7c04db185c7a766c14d7618de49e2836a76492d482ce12e8f3e39ecbcd  .gitignore
