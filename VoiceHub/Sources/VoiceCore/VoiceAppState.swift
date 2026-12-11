@@ -1479,25 +1479,17 @@ final class VoiceAppState: ObservableObject {
                 endMacroCapture()
                 return nil
             }
-            var shortcut = HotkeyConfig(keyCode: UInt32(event.keyCode),
-                                        modifiers: Self.carbonModifiers(from: event.modifierFlags))
-            // A special key already mapped to an F-key (by Voice Hub or by
-            // hand) arrives as that F-key: record the special key itself.
-            if shortcut.modifiers == 0, let key = specialKeyMapping?.specialKey(sending: shortcut.keyCode) {
-                shortcut = .special(key)
-                if let refusal = macroShortcutRefusal(shortcut, for: slot) {
-                    macroCaptureProblem = nil
-                    macroCaptureRefusal = refusal   // keep listening
-                    return nil
-                }
-            }
-            if let problem = MacroBindings.problem(with: shortcut) {
+            // Exactly the key pressed, even an F-key a special key is mapped
+            // to: the Special key picker is the only way to choose one.
+            switch MacroBindings.keyPress(keyCode: UInt32(event.keyCode),
+                                          modifiers: Self.carbonModifiers(from: event.modifierFlags)) {
+            case .keepListening(let problem):
                 macroCaptureRefusal = nil
                 macroCaptureProblem = problem   // keep listening for a usable one
-                return nil
+            case .record(let shortcut):
+                endMacroCapture()
+                setMacroShortcut(shortcut, for: slot)
             }
-            endMacroCapture()
-            setMacroShortcut(shortcut, for: slot)
             return nil
         }
     }

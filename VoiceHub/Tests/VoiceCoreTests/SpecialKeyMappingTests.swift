@@ -355,23 +355,68 @@ final class SpecialKeyMappingTests: XCTestCase {
                        "an entry already present is not added twice")
     }
 
-    func testAMappedKeyIsRecognisedWhenPressedWhileRecording() {
-        let entries = [capsToEscape, entry(mic, .f18), entry(spotlight, .f13)]
-        XCTAssertEqual(SpecialKeyMapper.specialKey(sending: MappingFunctionKey.f18.carbonKeyCode, in: entries), .mic)
-        XCTAssertEqual(SpecialKeyMapper.specialKey(sending: MappingFunctionKey.f13.carbonKeyCode, in: entries), .spotlight)
-        XCTAssertNil(SpecialKeyMapper.specialKey(sending: MappingFunctionKey.f19.carbonKeyCode, in: entries))
-        XCTAssertNil(SpecialKeyMapper.specialKey(sending: 0x7A, in: entries), "F1 is never a mapping target")
-    }
+    /// The review's case: the Mic → F18 workaround is in place and an
+    /// ordinary slot holds F18 (a mouse button that sends F18). Nothing about
+    /// that slot is a special key, so the mapping is never touched, and the
+    /// slot keeps F18 when the workaround is gone again (no move to F20).
+    func testAnF18ShortcutNextToTheWorkaroundStaysF18() {
+        let workaround = entry(mic, .f18)
+        let system = FakeKeyMapping([.entry(workaround)])
+        let f18 = MappingFunctionKey.f18.carbonKeyCode
+        let result = controller(system).apply(wanted: [], busyKeyCodes: [f18])
+        XCTAssertEqual(result.keys, [:])
+        XCTAssertEqual(result.problems, [:])
+        XCTAssertEqual(system.writes, 0)
+        XCTAssertEqual(system.items, [.entry(workaround)])
 
-    func testTheControllerRecognisesAMappedKeyFromTheCurrentMapping() {
-        let system = FakeKeyMapping([.entry(entry(spotlight, .f17))])
-        XCTAssertEqual(controller(system).specialKey(sending: MappingFunctionKey.f17.carbonKeyCode), .spotlight)
-        XCTAssertNil(controller(system).specialKey(sending: MappingFunctionKey.f18.carbonKeyCode))
-        system.readable = false
-        XCTAssertNil(controller(system).specialKey(sending: MappingFunctionKey.f17.carbonKeyCode))
+        system.items = []
+        XCTAssertEqual(controller(system).apply(wanted: [], busyKeyCodes: [f18]), SpecialKeyMappingPlan())
+        XCTAssertEqual(system.writes, 0, "no F-key is taken for a key nobody chose")
+        XCTAssertEqual(record, [])
     }
 
     // MARK: - Wiring (source check: the app itself does not build on Linux)
+
+    /// Review 1, finding 1: a key press while recording is recorded as the
+    /// key pressed. An F13–F20 press can be a remapped special key, a real
+    /// F-key or a mouse button, and the event does not say which, so the
+    /// recorder must never turn it into a special key. The Special key picker
+    /// (`chooseSpecialKey`) is the only way to choose one.
+    func testRecordingAKeyPressNeverRecordsASpecialKey() throws {
+        let sources = URL(fileURLWithPath: #filePath).resolvingSymlinksInPath()
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/VoiceCore")
+        func read(_ name: String) throws -> String {
+            try String(contentsOf: sources.appendingPathComponent(name), encoding: .utf8)
+        }
+        func body(_ source: String, from start: String, to end: String) throws -> String {
+            let from = try XCTUnwrap(source.range(of: start), start)
+            let to = try XCTUnwrap(source.range(of: end, range: from.upperBound..<source.endIndex), end)
+            return String(source[from.upperBound..<to.lowerBound])
+        }
+        let state = try read("VoiceAppState.swift")
+        let capture = try body(state, from: "func beginMacroCapture(", to: "\n    }\n")
+            .split(separator: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+            .joined(separator: "\n")
+        XCTAssertTrue(capture.contains("MacroBindings.keyPress(keyCode: UInt32(event.keyCode)"),
+                      "the press goes through the pure rule, as pressed")
+        for word in ["special", "Special", "macroShortcutRefusal", "readEntries"] {
+            XCTAssertFalse(capture.contains(word), "recording must not consult special keys or the key mapping: \(word)")
+        }
+        let choose = try body(state, from: "func chooseSpecialKey(", to: "\n    }\n")
+        XCTAssertEqual(state.components(separatedBy: ".special(").count - 1, 1, "one place makes a special key")
+        XCTAssertTrue(choose.contains("HotkeyConfig.special(key)"), "and it is the picker")
+
+        let macros = try read("Macros.swift")
+        let rule = try body(macros, from: "static func keyPress(", to: "\n    }\n")
+        XCTAssertFalse(rule.contains("special"), "the pure rule records the key code and modifiers only")
+
+        let names = try FileManager.default.contentsOfDirectory(atPath: sources.path).filter { $0.hasSuffix(".swift") }
+        for name in names {
+            XCTAssertFalse(try read(name).contains("specialKey(sending"),
+                           "\(name): no lookup from a pressed F-key back to a special key")
+        }
+    }
 
     /// The mapping is applied only by the running app: started once at launch
     /// and removed at quit by the app delegate, never by `VoiceAppState`

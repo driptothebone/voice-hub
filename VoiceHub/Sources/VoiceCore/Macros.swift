@@ -67,6 +67,14 @@ enum MacroShortcutProblem: Equatable {
     case systemShortcut
 }
 
+/// What one key press does while a slot is recording.
+enum MacroKeyPress: Equatable {
+    /// Record this shortcut in the slot.
+    case record(HotkeyConfig)
+    /// Refuse it and keep listening.
+    case keepListening(MacroShortcutProblem)
+}
+
 struct MacroBindings: Equatable {
     static let slotCount = 2
     static let defaultsKey = "macros.bindings"
@@ -207,6 +215,21 @@ struct MacroBindings: Equatable {
         if mods == UInt32(cmdKey), commandReserved.contains(Int(shortcut.keyCode)) { return .systemShortcut }
         if mods == UInt32(cmdKey | shiftKey), shortcut.keyCode == UInt32(kVK_ANSI_Z) { return .systemShortcut }
         return nil
+    }
+
+    /// What a key press while recording a slot does: record exactly the key
+    /// and modifiers pressed, or keep listening with the reason it is refused.
+    ///
+    /// A press never becomes a special key (#6). An F13–F20 press may come
+    /// from a special key remapped by hand (`hidutil`), from a real F-key or
+    /// from a mouse button set to send it, and nothing in the event tells
+    /// them apart: recording it as a special key would replace a working
+    /// F-key shortcut. Special keys are chosen only under Special key
+    /// (`VoiceAppState.chooseSpecialKey`).
+    static func keyPress(keyCode: UInt32, modifiers: UInt32) -> MacroKeyPress {
+        let shortcut = HotkeyConfig(keyCode: keyCode, modifiers: modifiers)
+        if let problem = problem(with: shortcut) { return .keepListening(problem) }
+        return .record(shortcut)
     }
 
     private static let functionKeys: Set<Int> = [

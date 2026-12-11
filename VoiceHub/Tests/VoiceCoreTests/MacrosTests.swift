@@ -199,6 +199,67 @@ final class MacrosTests: XCTestCase {
         XCTAssertFalse(MacroRegistration.specialKeyUnavailable(.unavailable).takenElsewhere)
     }
 
+    /// Review 1, finding 1: the recorder records the key pressed. An F13–F20
+    /// press may be a special key remapped by hand, a real F-key or a mouse
+    /// button sending it; it is always that F-key, never a special key.
+    func testAKeyPressRecordsTheKeyPressedNeverASpecialKey() {
+        for code in [kVK_F13, kVK_F14, kVK_F15, kVK_F16, kVK_F17, kVK_F18, kVK_F19, kVK_F20] {
+            let press = MacroBindings.keyPress(keyCode: UInt32(code), modifiers: 0)
+            XCTAssertEqual(press, .record(key(code)))
+            if case .record(let shortcut) = press { XCTAssertNil(shortcut.special, "key code \(code)") }
+        }
+        XCTAssertEqual(MacroBindings.keyPress(keyCode: UInt32(kVK_ANSI_D), modifiers: UInt32(cmdKey | shiftKey)),
+                       .record(key(kVK_ANSI_D, cmdKey | shiftKey)))
+        XCTAssertEqual(MacroBindings.keyPress(keyCode: UInt32(kVK_ANSI_A), modifiers: 0), .keepListening(.needsModifier))
+        XCTAssertEqual(MacroBindings.keyPress(keyCode: UInt32(kVK_ANSI_C), modifiers: UInt32(cmdKey)),
+                       .keepListening(.systemShortcut))
+    }
+
+    /// The review's scenario end to end: the Mic → F18 workaround is in
+    /// place and a mouse button sending F18 is recorded in an ordinary slot.
+    /// It stays F18 (registered, saved, never moved to F20 when the
+    /// workaround is gone). Mic key is only chosen in the picker, and then the
+    /// usual refusal names the slot using F18; choosing it in that same slot
+    /// reuses the workaround's F18.
+    func testF18RecordedNextToTheMicWorkaroundStaysF18() throws {
+        let (defaults, cleanup) = freshDefaults()
+        defer { cleanup() }
+        let slot = MacroSlot(.readSelection, 0)
+        guard case .record(let pressed) = MacroBindings.keyPress(keyCode: UInt32(kVK_F18), modifiers: 0) else {
+            return XCTFail("F18 is a usable shortcut")
+        }
+        var bindings = MacroBindings.defaults
+        bindings.set(pressed, for: slot)
+        XCTAssertEqual(bindings.specialKeys, [])
+        XCTAssertEqual(bindings.shortcut(slot), key(kVK_F18))
+
+        let workaround = KeyMappingEntry(src: SpecialKey.mic.hidUsage, dst: MappingFunctionKey.f18.hidUsage)
+        for current in [[workaround], []] {
+            let plan = SpecialKeyMapper.plan(wanted: bindings.specialKeys, current: current, owned: [],
+                                             busyKeyCodes: bindings.ordinaryKeyCodes)
+            XCTAssertEqual(plan, SpecialKeyMappingPlan(), "nothing to map, nothing written")
+            let live = bindings.withSpecialKeyCodes(plan.keys.mapValues(\.carbonKeyCode))
+            XCTAssertEqual(live.registrable(whisperOn: true).first { $0.slot == slot }?.shortcut, key(kVK_F18))
+        }
+        bindings.save(to: defaults)
+        let loaded = MacroBindings.load(from: defaults, legacyDictation: nil)
+        XCTAssertEqual(loaded.shortcut(slot), key(kVK_F18))
+        XCTAssertNil(loaded.shortcut(slot)?.special)
+
+        let withWorkaround: (MacroBindings) -> SpecialKeyMappingPlan? = { candidate in
+            SpecialKeyMapper.plan(wanted: candidate.specialKeys, current: [workaround], owned: [],
+                                  busyKeyCodes: candidate.ordinaryKeyCodes)
+        }
+        XCTAssertEqual(bindings.specialKeyRefusal(.special(.mic), for: MacroSlot(.stopSpeech, 0), plan: withWorkaround)?.english,
+                       "Mic key already sends F18 on this Mac, and Read selected text aloud uses that key.")
+        XCTAssertNil(bindings.specialKeyRefusal(.special(.mic), for: slot, plan: withWorkaround),
+                     "chosen in the F18 slot itself, it replaces F18")
+        var chosen = bindings
+        chosen.set(.special(.mic), for: slot)
+        XCTAssertEqual(withWorkaround(chosen)?.keys, [.mic: .f18], "the workaround's F18 is reused")
+        XCTAssertEqual(withWorkaround(chosen)?.add, [], "no second entry")
+    }
+
     func testASpecialKeyIsRefusedLikeOtherConflictsOrWhenItCannotBeMapped() {
         var bindings = MacroBindings.defaults
         bindings.set(.special(.mic), for: MacroSlot(.stopSpeech, 0))

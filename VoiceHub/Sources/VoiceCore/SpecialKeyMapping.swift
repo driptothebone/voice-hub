@@ -263,16 +263,6 @@ enum SpecialKeyMapper {
         return out
     }
 
-    /// The special key a mapping makes send `keyCode` (an F13–F20 key), so
-    /// pressing a mapped key while recording records the special key.
-    static func specialKey(sending keyCode: UInt32, in entries: [KeyMappingEntry]) -> SpecialKey? {
-        guard let target = MappingFunctionKey(carbonKeyCode: keyCode) else { return nil }
-        for entry in entries where entry.dst == target.hidUsage {
-            if let key = SpecialKey.allCases.first(where: { $0.hidUsage == entry.src }) { return key }
-        }
-        return nil
-    }
-
     private static func unique(_ entries: [KeyMappingEntry]) -> [KeyMappingEntry] {
         var seen = Set<KeyMappingEntry>()
         return entries.filter { seen.insert($0).inserted }
@@ -330,11 +320,6 @@ final class SpecialKeyMappingController {
         guard let current = system.readEntries() else { return Self.unavailable(wanted) }
         return SpecialKeyMapper.plan(wanted: wanted, current: current,
                                      owned: SpecialKeyMappingRecord.load(from: defaults), busyKeyCodes: busyKeyCodes)
-    }
-
-    /// The special key the current mapping makes send `keyCode`, if any.
-    func specialKey(sending keyCode: UInt32) -> SpecialKey? {
-        system.readEntries().flatMap { SpecialKeyMapper.specialKey(sending: keyCode, in: $0) }
     }
 
     /// Map `wanted` and drop Voice Hub's entries for every other key.
