@@ -91,6 +91,7 @@ let linuxVoiceCoreSources = [
     "ModelState.swift", "NetworkServerState.swift", "OpenAIAudio.swift", "PairingWindow.swift", "PiperVoices.swift", "ServerPairingLink.swift", "DevicePairing.swift", "ServerDiscovery.swift",
     "ServerAccessLog.swift", "ServerAuthTypes.swift", "ServerBindScope.swift", "ServerIdentity.swift", "ServerAddressSet.swift",
     "ServerPathRules.swift", "ServerRoutingBudget.swift", "SettingsRegistry.swift", "CommandLineToolSettings.swift",
+    "SpecialKeyMapping.swift",
     "SpeechEngines.swift", "TailscaleDNSName.swift", "ThrowawayDefaults.swift",
     "TTSSpeed.swift", "TranscriptHistory.swift", "TranscriptOrigin.swift", "UpdateCheck.swift", "VoiceAppState+API.swift",
     "VoiceAppState+Models.swift", "VoiceAppState+Network.swift", "VoiceAppState+ServerInfo.swift",
@@ -107,7 +108,7 @@ let linuxVoiceCoreTests = [
     "SecurityBoundaryTests.swift", "TranscriptHistoryTests.swift", "UpdateCheckTests.swift",
     "ControlCoreCommandTests.swift", "FixturePathIsolation.swift", "FixturePathIsolationTests.swift",
     "OldServerFixture.swift", "ServerInfoTests.swift", "ServerAddressSetTests.swift", "ServerPathRulesTests.swift",
-    "PairingWindowTests.swift", "ServerPairingLinkTests.swift", "CommandLineToolSettingsTests.swift", "DevicePairingTests.swift", "ServerDiscoveryTests.swift", "ThrowawayDefaultsTests.swift", "Linux",
+    "PairingWindowTests.swift", "ServerPairingLinkTests.swift", "CommandLineToolSettingsTests.swift", "DevicePairingTests.swift", "ServerDiscoveryTests.swift", "ThrowawayDefaultsTests.swift", "SpecialKeyMappingTests.swift", "Linux",
 ]
 let crypto: Target.Dependency = .product(name: "Crypto", package: "swift-crypto")
 for target in package.targets {

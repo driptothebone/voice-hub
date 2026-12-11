@@ -164,7 +164,7 @@ enum CLISpecs {
         CLICommandSpec(["settings", "get"], "<key>", min: 1, summary: "Show one setting.",
                        examples: ["voice-hub settings get tts.voice"]),
         CLICommandSpec(["settings", "set"], "<key> <value>", min: 2, summary: "Change one setting. Setting the same value again is fine.",
-                       details: "Booleans take on/off. Shortcuts look like F16, cmd+shift+d or none (none also clears a shortcut, like Settings' x button).\nTurning network.api, network.lan or network.tailscale on, or network.require_key_local off, grants control: \(ControlConsent.helpLine)",
+                       details: "Booleans take on/off. Shortcuts look like F16, cmd+shift+d, a special key on its own (mic, dnd, spotlight) or none (none also clears a shortcut, like Settings' x button).\nTurning network.api, network.lan or network.tailscale on, or network.require_key_local off, grants control: \(ControlConsent.helpLine)",
                        examples: ["voice-hub settings set tts.speed 1.2", "voice-hub settings set stt.language fr",
                                   "voice-hub settings set shortcuts.dictation.1 F16", "voice-hub settings set interface.theme retro"]),
         CLICommandSpec(["audio", "devices"], summary: "List microphones and speakers, and which ones Voice Hub uses.",

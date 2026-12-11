@@ -133,4 +133,38 @@ final class ShortcutParserTests: XCTestCase {
             XCTAssertTrue(failure.message.hasSuffix("."), failure.message)
         }
     }
+
+    // MARK: - Special keys (#6)
+
+    func testSpecialKeysParseByName() throws {
+        XCTAssertEqual(try ShortcutParser.parse("mic"), .special(.mic))
+        XCTAssertEqual(try ShortcutParser.parse("dnd"), .special(.doNotDisturb))
+        XCTAssertEqual(try ShortcutParser.parse("spotlight"), .special(.spotlight))
+        for text in ["MIC", "microphone", "Mic key", " mic_key ", "Do Not Disturb", "do-not-disturb key", "Spotlight key"] {
+            let parsed = try XCTUnwrap(ShortcutParser.parse(text), text)
+            XCTAssertNotNil(parsed.special, text)
+            XCTAssertEqual(parsed.modifiers, 0, text)
+        }
+        XCTAssertNil(MacroBindings.problem(with: try XCTUnwrap(ShortcutParser.parse("mic"))), "one key on its own is fine")
+    }
+
+    func testSpecialKeysPrintTheirNameAndRoundTrip() throws {
+        XCTAssertEqual(ShortcutParser.format(.special(.mic)), "mic")
+        XCTAssertEqual(ShortcutParser.format(.special(.doNotDisturb, keyCode: UInt32(kVK_F18))), "dnd",
+                       "never the F-key behind it")
+        for key in SpecialKey.allCases {
+            let shortcut = HotkeyConfig.special(key, keyCode: UInt32(kVK_F19))
+            XCTAssertEqual(try ShortcutParser.parse(ShortcutParser.format(shortcut)), shortcut)
+            XCTAssertEqual(try ShortcutParser.parse(key.titleKey), shortcut, "what Settings shows in English parses back")
+        }
+        XCTAssertNotEqual(try ShortcutParser.parse("mic"), key(kVK_F20), "a special key is not the F-key behind it")
+    }
+
+    func testSpecialKeysTakeNoModifiers() {
+        XCTAssertEqual(failure("cmd+mic"), .specialKeyWithModifiers("mic"))
+        XCTAssertEqual(failure("shift+spotlight"), .specialKeyWithModifiers("spotlight"))
+        XCTAssertEqual(failure("⌥dnd"), .specialKeyWithModifiers("dnd"))
+        XCTAssertEqual(failure("cmd+mic")?.message, "mic is a one-press key. Type it on its own, without cmd, opt, ctrl or shift.")
+        XCTAssertTrue(failure("cmd+f21")?.message.contains("mic, dnd or spotlight") == true, "the unknown-key help names them")
+    }
 }

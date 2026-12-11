@@ -54,7 +54,13 @@ protocol SettingsBackend: AnyObject {
     // Macros
     var macroBindings: MacroBindings { get }
     var macroRegistration: [MacroSlot: MacroRegistration] { get }
-    func setMacroShortcut(_ shortcut: HotkeyConfig?, for slot: MacroSlot)
+    /// Assign or clear a slot. A refusal (a special key whose mapping did not
+    /// land, #6) leaves the slot as it was.
+    @discardableResult
+    func setMacroShortcut(_ shortcut: HotkeyConfig?, for slot: MacroSlot) -> SpecialKeyMessage?
+    /// Why `shortcut` cannot go into `slot` (a special key another slot holds
+    /// or that cannot be mapped, #6), or nil.
+    func macroShortcutRefusal(_ shortcut: HotkeyConfig?, for slot: MacroSlot) -> SpecialKeyMessage?
 
     // Audio devices
     var inputDeviceUID: String { get set }
@@ -601,7 +607,7 @@ struct SettingsRegistry {
         return SettingDefinition(
             key: key, type: .shortcut,
             title: "\(slot.action.titleKey), shortcut \(slot.index + 1)",
-            description: "Settings → Macros → \(slot.action.titleKey), shortcut \(slot.index + 1). A global shortcut such as F16, cmd+shift+d or ctrl+opt+r; none clears it. Plain typing keys need cmd, opt or ctrl, and standard macOS shortcuts are refused. status: active, off (dictation while Whisper is off), duplicate (an earlier slot has the same shortcut), taken (another app uses it) or failed.",
+            description: "Settings → Macros → \(slot.action.titleKey), shortcut \(slot.index + 1). A global shortcut such as F16, cmd+shift+d or ctrl+opt+r, or a special key on its own: mic, dnd or spotlight (Voice Hub maps it to a free F13–F20 key while it runs; its macOS function does not work meanwhile). none clears it. Plain typing keys need cmd, opt or ctrl, and standard macOS shortcuts are refused. status: active, off (dictation while Whisper is off), duplicate (an earlier slot has the same shortcut), taken (another app uses it) or failed (including a special key that could not be mapped).",
             section: "Macros",
             defaultValue: { _ in isDefaultSlot ? .string(ShortcutParser.format(.default)) : .null },
             read: { backend in .optional(backend.macroBindings.shortcut(slot).map(ShortcutParser.format)) },
@@ -624,7 +630,10 @@ struct SettingsRegistry {
                     }
                 }
                 guard shortcut != backend.macroBindings.shortcut(slot) else { return false }
-                backend.setMacroShortcut(shortcut, for: slot)
+                if let refusal = backend.macroShortcutRefusal(shortcut, for: slot)
+                    ?? backend.setMacroShortcut(shortcut, for: slot) {
+                    throw invalid(key, value, refusal.english)
+                }
                 return true
             })
     }
@@ -636,7 +645,7 @@ struct SettingsRegistry {
         case .active: return "active"
         case .off: return "off"
         case .duplicate: return "duplicate"
-        case .failed: return "failed"
+        case .failed, .specialKeyUnavailable: return "failed"
         }
     }
 

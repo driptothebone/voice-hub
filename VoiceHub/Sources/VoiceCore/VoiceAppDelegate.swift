@@ -62,6 +62,9 @@ public final class VoiceAppDelegate: NSObject, NSApplicationDelegate, NSWindowDe
         // Speech servers (#80): network changes, wakes and the LAN re-check
         // tick for the path rules. Here only, never in tests or RenderCheck.
         ServerNetworkWatcher.shared.start()
+        // Special keys as shortcuts (#6): mapped while Voice Hub runs. Here
+        // only, never in tests or RenderCheck.
+        appState.startSpecialKeyMapping(HIDUserKeyMapping())
         linkCommandLineTool()
 
         installEditMenu()
@@ -132,9 +135,11 @@ public final class VoiceAppDelegate: NSObject, NSApplicationDelegate, NSWindowDe
     }
 
     /// Removes the control socket so the voice-hub command sees at once that
-    /// Voice Hub is gone.
+    /// Voice Hub is gone, and Voice Hub's special-key mapping (#6), so those
+    /// keys do their macOS function again.
     public func applicationWillTerminate(_ notification: Notification) {
         controlService?.stop()
+        appState?.stopSpecialKeyMapping()
     }
 
     // MARK: - Dock and menu-bar icons (InterfaceSurfaces)

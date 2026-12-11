@@ -277,12 +277,15 @@ VoiceHub/Tests/VoiceCoreTests/NoBundledModelsTests.swift
 scripts/tests/test_tts_speed_arguments.py
 VoiceHub/Sources/VoiceCore/SettingsRegistry.swift
 VoiceHub/Sources/VoiceCore/ShortcutParser.swift
+VoiceHub/Sources/VoiceCore/SpecialKeyMapping.swift
+VoiceHub/Sources/VoiceCore/HIDUserKeyMapping.swift
 VoiceHub/Sources/VoiceCore/ControlCommands+Settings.swift
 VoiceHub/Sources/VoiceCore/ControlCommands+Dictation.swift
 VoiceHub/Sources/VoiceCore/VoiceAppState+Permissions.swift
 VoiceHub/Sources/VoiceCore/VoiceAppState+Control.swift
 VoiceHub/Tests/VoiceCoreTests/SettingsRegistryTests.swift
 VoiceHub/Tests/VoiceCoreTests/ShortcutParserTests.swift
+VoiceHub/Tests/VoiceCoreTests/SpecialKeyMappingTests.swift
 VoiceHub/Tests/VoiceCoreTests/DictationControlTests.swift
 
 

@@ -295,6 +295,19 @@
 "Off while Whisper is off." = "Off while Whisper is off.";
 "No dictation shortcut — add one in Settings → Speech to text" = "No dictation shortcut — add one in Settings → Speech to text";
 "Shortcuts work in any app. Click a slot, then press the keys. Mouse buttons that send key presses work too." = "Shortcuts work in any app. Click a slot, then press the keys. Mouse buttons that send key presses work too.";
+"Mic key" = "Mic key";
+"Do Not Disturb key" = "Do Not Disturb key";
+"Spotlight key" = "Spotlight key";
+"Special key" = "Special key";
+"While the Mic key is assigned here, it does not start macOS Dictation." = "While the Mic key is assigned here, it does not start macOS Dictation.";
+"While the Do Not Disturb key is assigned here, it does not turn Do Not Disturb on or off." = "While the Do Not Disturb key is assigned here, it does not turn Do Not Disturb on or off.";
+"While the Spotlight key is assigned here, it does not open Spotlight." = "While the Spotlight key is assigned here, it does not open Spotlight.";
+"No free F13–F20 key is left for %@. Clear a shortcut or key mapping that uses one." = "No free F13–F20 key is left for %@. Clear a shortcut or key mapping that uses one.";
+"%@ is already remapped by another key mapping on this Mac." = "%@ is already remapped by another key mapping on this Mac.";
+"%@ already sends %@ on this Mac, and %@ uses that key." = "%@ already sends %@ on this Mac, and %@ uses that key.";
+"Voice Hub could not change the key mapping for %@." = "Voice Hub could not change the key mapping for %@.";
+"For the Mic, Do Not Disturb or Spotlight key, click a slot, then choose the key under Special key. While such a key is assigned, its macOS function does not work. It works again when you clear the shortcut or quit Voice Hub." = "For the Mic, Do Not Disturb or Spotlight key, click a slot, then choose the key under Special key. While such a key is assigned, its macOS function does not work. It works again when you clear the shortcut or quit Voice Hub.";
+"Choose a key" = "Choose a key";
 
 /* ==== vh-agent-cli WP-A: core control ==== */
 
