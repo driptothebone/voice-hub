@@ -304,6 +304,32 @@ final class SettingsRegistryTests: XCTestCase {
         XCTAssertEqual(refusal("shortcuts.stop_speech.1", "")?.code, .invalidArgument)
     }
 
+    /// Special keys (#6): typed by name, shown by name, refused like the
+    /// recorder refuses them.
+    func testSpecialKeyShortcutsByName() throws {
+        let stopSpeech = MacroSlot(.stopSpeech, 0)
+        XCTAssertEqual(set("shortcuts.stop_speech.1", "mic").value, "mic")
+        XCTAssertEqual(backend.macroBindings.shortcut(stopSpeech), .special(.mic))
+        XCTAssertEqual(try info("shortcuts.stop_speech.1")["display"], "Mic key", "the name, never the F-key behind it")
+        XCTAssertEqual(set("shortcuts.stop_speech.1", "Mic key").changed, false, "the same key, typed as Settings shows it")
+        XCTAssertEqual(set("shortcuts.pause_resume.2", "spotlight").value, "spotlight")
+
+        let taken = refusal("shortcuts.read_selection.1", "mic")
+        XCTAssertEqual(taken?.code, .invalidArgument)
+        XCTAssertTrue(taken?.message.hasSuffix("Mic key is also used by Stop speech.") == true, taken?.message ?? "")
+        XCTAssertNil(backend.macroBindings.shortcut(MacroSlot(.readSelection, 0)), "refused, so nothing changed")
+
+        backend.specialKeyProblems[.doNotDisturb] = .noFreeKey
+        let full = refusal("shortcuts.read_selection.1", "dnd")
+        XCTAssertTrue(full?.message.contains("No free F13–F20 key is left for Do Not Disturb key.") == true, full?.message ?? "")
+        XCTAssertTrue(refusal("shortcuts.read_selection.1", "cmd+dnd")?.message.contains("one-press key") == true)
+
+        backend.macroRegistration[stopSpeech] = .specialKeyUnavailable(.unavailable)
+        XCTAssertEqual(try info("shortcuts.stop_speech.1")["status"], "failed")
+        XCTAssertEqual(set("shortcuts.stop_speech.1", "none").value, .null)
+        XCTAssertEqual(set("shortcuts.read_selection.1", "mic").value, "mic", "free again once cleared")
+    }
+
     func testDevicesMatchByUIDOrNameAndListConnectedOnes() throws {
         XCTAssertEqual(try info("audio.microphone")["value"], "automatic")
         XCTAssertEqual(try info("audio.microphone")["allowed"], ["automatic", "BuiltInMic", "USB-1"])
@@ -692,6 +718,15 @@ final class FakeSettingsBackend: SettingsBackend {
     func setMacroShortcut(_ shortcut: HotkeyConfig?, for slot: MacroSlot) {
         calls.append("shortcut \(slot.action.rawValue)[\(slot.index)]")
         macroBindings.set(shortcut, for: slot)
+    }
+
+    /// Special keys that cannot be mapped, as the app's key mapping would say.
+    var specialKeyProblems: [SpecialKey: SpecialKeyProblem] = [:]
+
+    func macroShortcutRefusal(_ shortcut: HotkeyConfig?, for slot: MacroSlot) -> SpecialKeyMessage? {
+        macroBindings.specialKeyRefusal(shortcut, for: slot) { [specialKeyProblems] _ in
+            SpecialKeyMappingPlan(problems: specialKeyProblems)
+        }
     }
 
     // Audio devices

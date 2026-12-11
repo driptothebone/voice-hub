@@ -785,6 +785,8 @@ voice-hub --version
 
 **Shortcuts** are written as modifiers and a key joined by `+`: `F16`, `cmd+shift+d`, `ctrl+opt+r`. Modifiers are `cmd`, `opt` (or `alt`), `ctrl` and `shift`; the symbols `⌘ ⌥ ⌃ ⇧` work too. Keys are F1 to F20, A to Z, 0 to 9, `space`, `return`, `tab`, `esc`, `delete`, the arrow keys, `home`, `end`, `pageup` and `pagedown`. Function keys work on their own; any other key needs at least one of `cmd`, `opt` or `ctrl` (`shift` alone is not enough). Standard macOS shortcuts such as `cmd+c` are refused. The error says why. `none` clears the slot.
 
+The special top-row keys of recent Mac keyboards work as one-press shortcuts too: `mic` (the microphone key), `dnd` (Do Not Disturb) and `spotlight`, each on its own, without modifiers (`microphone`, `do not disturb` and the names Settings shows, such as `Mic key`, work as well). These keys send no key code, so while Voice Hub runs it maps each assigned one to a free F13–F20 key in the user key mapping (the one `hidutil` changes) and listens for that key. Only Voice Hub's own entries are added and removed; a mapping you made yourself that already sends the key to F13–F20 is reused, never changed. The mapping is removed when you clear the shortcut or quit Voice Hub. While a special key is assigned, its macOS function (Dictation, Do Not Disturb, Spotlight) does not work. A special key that another slot already holds, or that has no free F13–F20 key left, is refused. `get` shows its name (`mic`) as the value and `Mic key` as `display`, never the F-key behind it.
+
 Examples:
 
 ```bash
@@ -792,6 +794,7 @@ voice-hub settings set tts.voice Emma
 voice-hub settings set tts.speed 1.2
 voice-hub settings set stt.language fr
 voice-hub settings set shortcuts.dictation.2 cmd+shift+d
+voice-hub settings set shortcuts.dictation.1 mic
 voice-hub settings set dictation.auto_copy on
 voice-hub settings set interface.theme standard
 voice-hub settings get stt.model --json
@@ -851,7 +854,7 @@ Every action in the popover and in Settings, and the command that does it. `scri
 | Speech to Text | **Model**, **Dictation language** | `voice-hub settings set stt.model\|stt.language <value>` |
 | Speech to Text | **Play a sound when dictation finishes**, **Also copy each transcript to the clipboard**, **Verify before inserting** | `voice-hub settings set dictation.sound\|dictation.auto_copy\|dictation.insertion_mode <value>` |
 | Speech to Text | **Microphone** | `voice-hub audio devices`, `voice-hub settings set audio.microphone <uid>` |
-| Speech to Text, Text to Speech | Macros: a shortcut slot, Clear this shortcut | `voice-hub settings set shortcuts.<action>.<1\|2> <keys\|none>` |
+| Speech to Text, Text to Speech | Macros: a shortcut slot, Clear this shortcut, **Special key** (Mic, Do Not Disturb, Spotlight) | `voice-hub settings set shortcuts.<action>.<1\|2> <keys\|mic\|dnd\|spotlight\|none>` |
 | Speech to Text | **Storage**, **Clear history** | `voice-hub storage`, `voice-hub history clear --yes` |
 | Text to Speech | **Engine**, **Voice**, **Speed** | `voice-hub settings set tts.engine\|tts.voice\|tts.speed <value>`, `voice-hub voices` |
 | Text to Speech | Preview this voice | `voice-hub speak "<sentence>" --voice <id>` |

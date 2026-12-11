@@ -108,22 +108,98 @@ struct MacroBindings: Equatable {
 
     /// The slots to register now, with their shortcuts. A shortcut used twice
     /// is registered once, for its first slot in display order; dictation is
-    /// skipped while Whisper is off.
-    func registrable(whisperOn: Bool) -> [(slot: MacroSlot, shortcut: HotkeyConfig)] {
+    /// skipped while Whisper is off. A special key is registered as the F-key
+    /// `specialKeyCodes` says it is mapped to, and skipped while it has none.
+    func registrable(whisperOn: Bool,
+                     specialKeyCodes: [SpecialKey: UInt32] = [:]) -> [(slot: MacroSlot, shortcut: HotkeyConfig)] {
         var seen = Set<HotkeyConfig>()
         var out: [(slot: MacroSlot, shortcut: HotkeyConfig)] = []
         for slot in MacroSlot.all {
-            guard let shortcut = shortcut(slot), !seen.contains(shortcut) else { continue }
+            guard var shortcut = shortcut(slot), !seen.contains(shortcut) else { continue }
             seen.insert(shortcut)
             if slot.action.needsWhisper && !whisperOn { continue }
+            if let special = shortcut.special {
+                guard let code = specialKeyCodes[special] else { continue }
+                shortcut = .special(special, keyCode: code)
+            }
             out.append((slot, shortcut))
         }
         return out
     }
 
+    // MARK: - Special keys (#6)
+
+    /// The special keys assigned, in display order, each once.
+    var specialKeys: [SpecialKey] {
+        var keys: [SpecialKey] = []
+        for slot in MacroSlot.all {
+            if let key = shortcut(slot)?.special, !keys.contains(key) { keys.append(key) }
+        }
+        return keys
+    }
+
+    /// Key codes of the ordinary shortcuts (any modifiers). An F13–F20 key
+    /// among them is not free for a special key.
+    var ordinaryKeyCodes: Set<UInt32> {
+        Set(MacroSlot.all.compactMap { slot in
+            shortcut(slot).flatMap { $0.special == nil ? $0.keyCode : nil }
+        })
+    }
+
+    /// Another slot that already holds `key`.
+    func slot(holding key: SpecialKey, except slot: MacroSlot) -> MacroSlot? {
+        MacroSlot.all.first { $0 != slot && shortcut($0)?.special == key }
+    }
+
+    /// The first slot holding an ordinary shortcut on `keyCode` (any
+    /// modifiers).
+    func slot(usingKeyCode keyCode: UInt32) -> MacroSlot? {
+        MacroSlot.all.first { slot in
+            guard let shortcut = shortcut(slot) else { return false }
+            return shortcut.special == nil && shortcut.keyCode == keyCode
+        }
+    }
+
+    /// Why `shortcut` cannot go into `slot`: a special key another slot
+    /// already holds (refused with the usual conflict wording), or one the
+    /// mapping cannot take. `plan` previews the mapping for the bindings it is
+    /// given; nil when special keys are not being mapped (tests, RenderCheck).
+    /// Ordinary shortcuts keep their own rules (`problem(with:)`): nil.
+    func specialKeyRefusal(_ shortcut: HotkeyConfig?, for slot: MacroSlot,
+                           plan: (MacroBindings) -> SpecialKeyMappingPlan?) -> SpecialKeyMessage? {
+        guard let key = shortcut?.special else { return nil }
+        if let other = self.slot(holding: key, except: slot) {
+            return .alsoUsed(key.titleKey, by: other.action.titleKey)
+        }
+        var candidate = self
+        candidate.set(shortcut, for: slot)
+        guard let problem = plan(candidate)?.problems[key] else { return nil }
+        return .problem(problem, shown: key.titleKey, usedBy: candidate.user(of: problem))
+    }
+
+    /// The action whose ordinary shortcut uses the F-key that a hand-made
+    /// mapping sends a special key to.
+    func user(of problem: SpecialKeyProblem) -> String? {
+        guard case .sendsKeyInUse(let target) = problem else { return nil }
+        return slot(usingKeyCode: target.carbonKeyCode)?.action.titleKey
+    }
+
+    /// The same bindings with each special key's F-key updated to where it
+    /// is mapped now (saved, so an older build reading them still sees that
+    /// function key).
+    func withSpecialKeyCodes(_ codes: [SpecialKey: UInt32]) -> MacroBindings {
+        var copy = self
+        for slot in MacroSlot.all {
+            guard let key = shortcut(slot)?.special, let code = codes[key] else { continue }
+            copy.table[slot.action]?[slot.index] = .special(key, keyCode: code)
+        }
+        return copy
+    }
+
     /// Plain typing keys and standard macOS shortcuts would hijack normal use
     /// in every app, so they are refused when recorded.
     static func problem(with shortcut: HotkeyConfig) -> MacroShortcutProblem? {
+        if shortcut.special != nil { return nil }   // one key, never typed
         let mods = shortcut.modifiers & UInt32(cmdKey | optionKey | controlKey | shiftKey)
         if mods == 0 || mods == UInt32(shiftKey) {
             return functionKeys.contains(Int(shortcut.keyCode)) ? nil : .needsModifier
@@ -147,9 +223,26 @@ struct MacroBindings: Equatable {
 
     // MARK: - Persistence
 
+    /// One saved shortcut. `special` (#6) is left out for ordinary keys, so
+    /// their saved form is unchanged; older builds ignore it and read the
+    /// F-key behind the special key.
     private struct Stored: Codable {
         var keyCode: UInt32
         var modifiers: UInt32
+        var special: String?
+
+        init(_ shortcut: HotkeyConfig) {
+            keyCode = shortcut.keyCode
+            modifiers = shortcut.modifiers
+            special = shortcut.special?.rawValue
+        }
+
+        /// A special key a later build added and this one does not know
+        /// stays the function key it was saved with.
+        var shortcut: HotkeyConfig {
+            if let special, let key = SpecialKey(rawValue: special) { return .special(key, keyCode: keyCode) }
+            return HotkeyConfig(keyCode: keyCode, modifiers: modifiers)
+        }
     }
 
     /// Saved bindings, or — on first launch with Macros — the defaults with the
@@ -160,7 +253,7 @@ struct MacroBindings: Equatable {
             var table: [MacroAction: [HotkeyConfig?]] = [:]
             for (key, slots) in stored {
                 guard let action = MacroAction(rawValue: key) else { continue }
-                table[action] = slots.map { $0.map { HotkeyConfig(keyCode: $0.keyCode, modifiers: $0.modifiers) } }
+                table[action] = slots.map { $0?.shortcut }
             }
             return MacroBindings(table: table)
         }
@@ -173,7 +266,7 @@ struct MacroBindings: Equatable {
         var stored: [String: [Stored?]] = [:]
         for action in MacroAction.allCases {
             stored[action.rawValue] = (0..<Self.slotCount).map { index in
-                shortcut(MacroSlot(action, index)).map { Stored(keyCode: $0.keyCode, modifiers: $0.modifiers) }
+                shortcut(MacroSlot(action, index)).map(Stored.init)
             }
         }
         if let data = try? JSONEncoder().encode(stored) { defaults.set(data, forKey: Self.defaultsKey) }
@@ -189,6 +282,8 @@ enum MacroRegistration: Equatable {
     case duplicate
     /// macOS refused it, usually because another app already uses it.
     case failed(OSStatus)
+    /// A special key (#6) that could not be mapped to an F13–F20 key.
+    case specialKeyUnavailable(SpecialKeyProblem)
 
     /// Refused because another app (or macOS) already registered it.
     var takenElsewhere: Bool {
