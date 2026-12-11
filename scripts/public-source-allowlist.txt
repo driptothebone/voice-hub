@@ -4,6 +4,7 @@
 .github/workflows/ci.yml
 .github/workflows/macos.yml
 .gitignore
+AGENTS.md
 CONTRIBUTING.md
 LICENSE
 PRIVACY.md
