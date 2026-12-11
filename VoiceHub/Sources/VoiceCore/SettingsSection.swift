@@ -137,12 +137,12 @@ struct SettingsSection: View {
         case .speechToText:
             speechToTextSection.zIndex(raised([L("Model"), L("Dictation language")]))
             microphoneSection.zIndex(raised([L("Microphone")]))
-            macrosSection(appState.settingsPage.macros)
+            macrosSection(appState.settingsPage.macros).zIndex(raised([L("Special key")]))
             storageSection
         case .textToSpeech:
             textToSpeechSection.zIndex(raised([L("Engine")]))
             speakerSection.zIndex(raised([L("Speaker")]))
-            macrosSection(appState.settingsPage.macros)
+            macrosSection(appState.settingsPage.macros).zIndex(raised([L("Special key")]))
         case .models:
             SpeechServersSection(model: speechServers)
             modelsSection
@@ -432,9 +432,15 @@ struct SettingsSection: View {
                         }
                     }
                 }
+                if appState.capturingMacro?.action == action {
+                    specialKeyRow
+                }
             }
         } footer: {
-            Text("Shortcuts work in any app. Click a slot, then press the keys. Mouse buttons that send key presses work too.")
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Shortcuts work in any app. Click a slot, then press the keys. Mouse buttons that send key presses work too.")
+                Text("For the Mic, Do Not Disturb or Spotlight key, click a slot, then choose the key under Special key. While such a key is assigned, its macOS function does not work. It works again when you clear the shortcut or quit Voice Hub.")
+            }
         }
     }
 
@@ -468,6 +474,24 @@ struct SettingsSection: View {
         }
     }
 
+    /// Shown under an action while one of its slots is recording: the special
+    /// top-row keys (#6), which send no key code the recorder could see.
+    private var specialKeyRow: some View {
+        SettingsRow("Special key") {
+            ThemedMenuPicker(L("Special key"), selection: Binding<SpecialKey?>(
+                get: { nil },
+                set: { key in if let key { appState.chooseSpecialKey(key) } }),
+                options: specialKeyChoices, openMenu: $openMenu)
+        }
+        .zIndex(openMenu == L("Special key") ? 1 : 0)
+    }
+
+    private var specialKeyChoices: [(value: SpecialKey?, label: String)] {
+        var choices: [(value: SpecialKey?, label: String)] = [(value: nil, label: L("Choose a key"))]
+        for key in SpecialKey.allCases { choices.append((value: key, label: L(key.titleKey))) }
+        return choices
+    }
+
     private struct MacroNote {
         let text: String
         let isWarning: Bool
@@ -477,6 +501,9 @@ struct SettingsSection: View {
     /// registration problem. Nil when everything is fine.
     private func macroNoteDetail(for action: MacroAction) -> MacroNote? {
         if let slot = appState.capturingMacro, slot.action == action {
+            if let refusal = appState.macroCaptureRefusal {
+                return MacroNote(text: refusal.localized, isWarning: true)
+            }
             switch appState.macroCaptureProblem {
             case .needsModifier:
                 return MacroNote(text: L("Add ⌘, ⌥ or ⌃. A plain key would stop you typing it."), isWarning: true)
@@ -501,12 +528,23 @@ struct SettingsSection: View {
             case .failed(let status):
                 return MacroNote(text: L("%@ could not be turned on (error %@).", shortcut.display, "\(status)"),
                                  isWarning: true)
+            case .specialKeyUnavailable(let problem):
+                let usedBy = appState.macroBindings.user(of: problem)
+                return MacroNote(text: SpecialKeyMessage.problem(problem, shown: shortcut.special?.titleKey ?? "",
+                                                                 usedBy: usedBy).localized,
+                                 isWarning: true)
             default:
                 break
             }
         }
         if action.needsWhisper, !appState.whisperLoaded, appState.macroBindings.primary(action) != nil {
             return MacroNote(text: L("Off while Whisper is off."), isWarning: false)
+        }
+        // Say plainly what macOS no longer does with an assigned special key.
+        for index in 0..<MacroBindings.slotCount {
+            if let key = appState.macroBindings.shortcut(MacroSlot(action, index))?.special {
+                return MacroNote(text: L(key.lostFunctionKey), isWarning: false)
+            }
         }
         return nil
     }

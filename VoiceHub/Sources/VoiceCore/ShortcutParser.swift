@@ -3,7 +3,8 @@ import Foundation
 
 /// Parses and formats shortcuts typed as text, for
 /// `voice-hub settings set shortcuts.<action>.<n> <value>`: "F16",
-/// "cmd+shift+d", "ctrl+opt+r", "⌘⇧D", or "none"/"off" to clear the slot.
+/// "cmd+shift+d", "ctrl+opt+r", "⌘⇧D", a special top-row key ("mic", "dnd",
+/// "spotlight", #6), or "none"/"off" to clear the slot.
 ///
 /// Pure (no registration, no UI), so it is unit-tested. Refusals reuse the
 /// rule the Settings › Macros recorder applies (`MacroBindings.problem(with:)`),
@@ -18,6 +19,8 @@ enum ShortcutParser {
         case unknownKey(String)
         case missingKey
         case refused(MacroShortcutProblem, shortcut: String)
+        /// A special key with modifiers: it is one key on its own.
+        case specialKeyWithModifiers(String)
 
         var message: String {
             switch self {
@@ -26,13 +29,15 @@ enum ShortcutParser {
             case .unknownModifier(let token):
                 return "“\(token)” is not a modifier. Put cmd, opt, ctrl or shift before the key, for example cmd+shift+d."
             case .unknownKey(let token):
-                return "“\(token)” is not a key Voice Hub knows. Use F1–F20, A–Z, 0–9, space, return, tab, esc, delete, an arrow (left, right, up, down), home, end, pageup or pagedown."
+                return "“\(token)” is not a key Voice Hub knows. Use F1–F20, A–Z, 0–9, space, return, tab, esc, delete, an arrow (left, right, up, down), home, end, pageup or pagedown, or a special key: mic, dnd or spotlight."
             case .missingKey:
                 return "The shortcut needs a key after the modifiers, for example cmd+shift+d."
             case .refused(.needsModifier, let shortcut):
                 return "\(shortcut) is a plain typing key, so it would stop you typing it. Add cmd, opt or ctrl (for example cmd+shift+d), or use a function key such as F16."
             case .refused(.systemShortcut, let shortcut):
                 return "\(shortcut) is a standard macOS shortcut. Pick another."
+            case .specialKeyWithModifiers(let name):
+                return "\(name) is a one-press key. Type it on its own, without cmd, opt, ctrl or shift."
             }
         }
     }
@@ -67,6 +72,10 @@ enum ShortcutParser {
             modifiers |= UInt32(mask)
         }
         if modifierWords[last] != nil { throw Failure.missingKey }
+        if let special = SpecialKey.named(last) {
+            guard modifiers == 0 else { throw Failure.specialKeyWithModifiers(special.rawValue) }
+            return .special(special)
+        }
         guard let keyCode = keyCode(named: last) else { throw Failure.unknownKey(last) }
 
         let shortcut = HotkeyConfig(keyCode: keyCode, modifiers: modifiers)
@@ -76,9 +85,11 @@ enum ShortcutParser {
         return shortcut
     }
 
-    /// Canonical ASCII form, e.g. "cmd+shift+d", "ctrl+opt+r", "f16". Always
-    /// parses back to the same shortcut (unnamed keys print as "key<code>").
+    /// Canonical ASCII form, e.g. "cmd+shift+d", "ctrl+opt+r", "f16", "mic".
+    /// Always parses back to the same shortcut (unnamed keys print as
+    /// "key<code>").
     static func format(_ shortcut: HotkeyConfig) -> String {
+        if let special = shortcut.special { return special.rawValue }
         var parts: [String] = []
         if shortcut.modifiers & UInt32(cmdKey) != 0 { parts.append("cmd") }
         if shortcut.modifiers & UInt32(controlKey) != 0 { parts.append("ctrl") }

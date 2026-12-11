@@ -265,6 +265,12 @@ final class VoiceAppState: ObservableObject {
     /// The slot waiting for a key press, if any.
     @Published private(set) var capturingMacro: MacroSlot?
     @Published private(set) var macroCaptureProblem: MacroShortcutProblem?
+    /// A special key refused while recording (another slot holds it, or it
+    /// cannot be mapped). Recording goes on.
+    @Published private(set) var macroCaptureRefusal: SpecialKeyMessage?
+    /// Special keys (#6): the F13–F20 key each assigned one is mapped to now,
+    /// and the ones that could not be mapped.
+    @Published private(set) var specialKeyPlan = SpecialKeyMappingPlan()
 
     // PER-APP audio device selection for LOCAL STT/TTS. Empty = the machine's
     // default mic / speaker (untouched, no global change). A non-empty value is a
@@ -426,6 +432,9 @@ final class VoiceAppState: ObservableObject {
 
 
     private var hotkeyCaptureMonitor: Any?
+    /// Maps special keys while the app runs. Nil until the app delegate starts
+    /// it, so tests, scenarios and RenderCheck never change the key mapping.
+    private var specialKeyMapping: SpecialKeyMappingController?
     private var audioRecorder: RecordingCapture?
     var makeDefaultCapture: () -> RecordingCapture = { DefaultRecordingCapture() }
     var makeDeviceCapture: () -> RecordingCapture = { EngineRecorder() }
@@ -1287,12 +1296,103 @@ final class VoiceAppState: ObservableObject {
     }
 
     /// Assign (or clear, with nil) one slot's shortcut and re-register.
-    func setMacroShortcut(_ shortcut: HotkeyConfig?, for slot: MacroSlot) {
+    ///
+    /// A special key is saved only once its mapping landed on every keyboard
+    /// (#6): when the write fails, or does not read back as written, the slot
+    /// keeps its previous shortcut, that shortcut's mapping is put back, and
+    /// the refusal is returned (Settings shows it, the CLI reports it).
+    @discardableResult
+    func setMacroShortcut(_ shortcut: HotkeyConfig?, for slot: MacroSlot) -> SpecialKeyMessage? {
+        let previous = macroBindings
         macroBindings.set(shortcut, for: slot)
+        if let plan = applySpecialKeyMappings(), let key = shortcut?.special, plan.keys[key] == nil {
+            let problem = plan.problems[key] ?? .unavailable
+            let refusal = SpecialKeyMessage.problem(problem, shown: key.titleKey, usedBy: macroBindings.user(of: problem))
+            macroBindings = previous
+            applySpecialKeyMappings()
+            applyMacroRegistrations()
+            logDiagnostic("Macro \(slot.action.rawValue)[\(slot.index)] kept: \(key.rawValue) not mapped (\(problem))")
+            return refusal
+        }
         hotkey = macroBindings.primary(.toggleDictation)
         saveHotkeyConfig()
         applyMacroRegistrations()
         logDiagnostic("Macro \(slot.action.rawValue)[\(slot.index)] = \(shortcut?.display ?? "none")")
+        return nil
+    }
+
+    /// Why `shortcut` cannot go into `slot`: a special key that another slot
+    /// holds (the usual conflict wording), or one that cannot be mapped now.
+    /// Nil for ordinary shortcuts, which keep their own rules.
+    func macroShortcutRefusal(_ shortcut: HotkeyConfig?, for slot: MacroSlot) -> SpecialKeyMessage? {
+        macroBindings.specialKeyRefusal(shortcut, for: slot) { [specialKeyMapping] candidate in
+            specialKeyMapping?.preview(wanted: candidate.specialKeys, busyKeyCodes: candidate.ordinaryKeyCodes)
+        }
+    }
+
+    // MARK: - Special keys (#6)
+
+    /// Called once by the app delegate at launch (never by tests, scenarios
+    /// or RenderCheck): from now on the assigned special keys are mapped.
+    func startSpecialKeyMapping(_ system: UserKeyMappingSystem) {
+        guard specialKeyMapping == nil else { return }
+        specialKeyMapping = SpecialKeyMappingController(system: system, defaults: .standard)
+        applySpecialKeyMappings()
+        saveHotkeyConfig()
+        applyMacroRegistrations()
+        system.watchServices { [weak self] in self?.keyboardsChanged() }
+    }
+
+    /// A keyboard appeared (plugged in, or a Bluetooth one reconnecting): it
+    /// has none of Voice Hub's entries yet, so the mapping is planned again.
+    private func keyboardsChanged() {
+        let before = specialKeyPlan
+        guard applySpecialKeyMappings() != nil else { return }
+        guard specialKeyPlan.keys != before.keys || specialKeyPlan.problems != before.problems else { return }
+        saveHotkeyConfig()
+        applyMacroRegistrations()
+    }
+
+    /// Called by the app delegate when Voice Hub quits: Voice Hub's entries
+    /// leave the key mapping, so the keys do their macOS function again.
+    func stopSpecialKeyMapping() {
+        guard let specialKeyMapping else { return }
+        if !specialKeyMapping.removeAll() {
+            logDiagnostic("Special keys: Voice Hub's key mapping could not be removed; the next launch retries")
+        }
+        self.specialKeyMapping = nil
+    }
+
+    /// Map the assigned special keys and drop Voice Hub's mapping for the
+    /// others. Each key's F-key goes into its shortcut; the caller saves.
+    /// Nil while special keys are not being mapped (tests, RenderCheck).
+    @discardableResult
+    private func applySpecialKeyMappings() -> SpecialKeyMappingPlan? {
+        guard let specialKeyMapping else { return nil }
+        let plan = specialKeyMapping.apply(wanted: macroBindings.specialKeys,
+                                           busyKeyCodes: macroBindings.ordinaryKeyCodes)
+        specialKeyPlan = plan
+        for (key, problem) in plan.problems.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
+            logDiagnostic("Special key \(key.rawValue) not mapped: \(problem)")
+        }
+        guard !plan.keys.isEmpty else { return plan }
+        macroBindings = macroBindings.withSpecialKeyCodes(plan.keys.mapValues(\.carbonKeyCode))
+        hotkey = macroBindings.primary(.toggleDictation)
+        logDiagnostic("Special keys mapped: " + plan.keys.map { "\($0.key.rawValue)=\($0.value.name)" }.sorted().joined(separator: ", "))
+        return plan
+    }
+
+    /// Choose a special key for the slot being recorded (the keyboard menu
+    /// next to it). A refused key keeps the recording going with the reason.
+    func chooseSpecialKey(_ key: SpecialKey) {
+        guard let slot = capturingMacro else { return }
+        let shortcut = HotkeyConfig.special(key)
+        if let refusal = macroShortcutRefusal(shortcut, for: slot) ?? setMacroShortcut(shortcut, for: slot) {
+            macroCaptureProblem = nil
+            macroCaptureRefusal = refusal
+            return
+        }
+        endMacroCapture()
     }
 
     private func installHotKeyHandler() {
@@ -1345,12 +1445,17 @@ final class VoiceAppState: ObservableObject {
         for ref in macroHotKeyRefs.values { UnregisterEventHotKey(ref) }
         macroHotKeyRefs = [:]
         var outcome: [MacroSlot: MacroRegistration] = [:]
-        for slot in MacroSlot.all where macroBindings.shortcut(slot) != nil {
+        let specialKeyCodes = specialKeyPlan.keys.mapValues(\.carbonKeyCode)
+        for slot in MacroSlot.all {
+            guard let shortcut = macroBindings.shortcut(slot) else { continue }
             outcome[slot] = macroBindings.conflicts(for: slot).isEmpty ? .off : .duplicate
             if slot.action.needsWhisper && !whisperLoaded { outcome[slot] = .off }
+            if let key = shortcut.special, specialKeyCodes[key] == nil, let problem = specialKeyPlan.problems[key] {
+                outcome[slot] = .specialKeyUnavailable(problem)
+            }
         }
         if capturingMacro == nil {
-            for (slot, shortcut) in macroBindings.registrable(whisperOn: whisperLoaded) {
+            for (slot, shortcut) in macroBindings.registrable(whisperOn: whisperLoaded, specialKeyCodes: specialKeyCodes) {
                 var ref: EventHotKeyRef?
                 let status = RegisterEventHotKey(
                     shortcut.keyCode, shortcut.modifiers,
@@ -1395,6 +1500,7 @@ final class VoiceAppState: ObservableObject {
         endMacroCapture()
         capturingMacro = slot
         macroCaptureProblem = nil
+        macroCaptureRefusal = nil
         applyMacroRegistrations()
         hotkeyCaptureMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self, let slot = capturingMacro else { return event }
@@ -1402,14 +1508,17 @@ final class VoiceAppState: ObservableObject {
                 endMacroCapture()
                 return nil
             }
-            let shortcut = HotkeyConfig(keyCode: UInt32(event.keyCode),
-                                        modifiers: Self.carbonModifiers(from: event.modifierFlags))
-            if let problem = MacroBindings.problem(with: shortcut) {
+            // Exactly the key pressed, even an F-key a special key is mapped
+            // to: the Special key picker is the only way to choose one.
+            switch MacroBindings.keyPress(keyCode: UInt32(event.keyCode),
+                                          modifiers: Self.carbonModifiers(from: event.modifierFlags)) {
+            case .keepListening(let problem):
+                macroCaptureRefusal = nil
                 macroCaptureProblem = problem   // keep listening for a usable one
-                return nil
+            case .record(let shortcut):
+                endMacroCapture()
+                setMacroShortcut(shortcut, for: slot)
             }
-            endMacroCapture()
-            setMacroShortcut(shortcut, for: slot)
             return nil
         }
     }
@@ -1422,6 +1531,7 @@ final class VoiceAppState: ObservableObject {
         let wasCapturing = capturingMacro != nil
         capturingMacro = nil
         macroCaptureProblem = nil
+        macroCaptureRefusal = nil
         if wasCapturing { applyMacroRegistrations() }
     }
 

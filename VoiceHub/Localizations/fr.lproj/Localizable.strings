@@ -296,6 +296,19 @@
 "Off while Whisper is off." = "Inactif tant que Whisper est désactivé.";
 "No dictation shortcut — add one in Settings → Speech to text" = "Aucun raccourci de dictée — ajoutez-en un dans Réglages → Reconnaissance vocale";
 "Shortcuts work in any app. Click a slot, then press the keys. Mouse buttons that send key presses work too." = "Les raccourcis fonctionnent dans toutes les apps. Cliquez sur un emplacement, puis appuyez sur les touches. Les boutons de souris qui envoient des touches fonctionnent aussi.";
+"Mic key" = "Touche micro";
+"Do Not Disturb key" = "Touche Ne pas déranger";
+"Spotlight key" = "Touche Spotlight";
+"Special key" = "Touche spéciale";
+"While the Mic key is assigned here, it does not start macOS Dictation." = "Tant que la touche micro est attribuée ici, elle ne lance plus la dictée de macOS.";
+"While the Do Not Disturb key is assigned here, it does not turn Do Not Disturb on or off." = "Tant que la touche Ne pas déranger est attribuée ici, elle n’active ni ne désactive plus Ne pas déranger.";
+"While the Spotlight key is assigned here, it does not open Spotlight." = "Tant que la touche Spotlight est attribuée ici, elle n’ouvre plus Spotlight.";
+"No free F13–F20 key is left for %@. Clear a shortcut or key mapping that uses one." = "Aucune touche F13–F20 n’est libre pour « %@ ». Effacez un raccourci ou un remappage de touche qui en utilise une.";
+"%@ is already remapped by another key mapping on this Mac." = "« %@ » est déjà remappée par un autre remappage de touches sur ce Mac.";
+"%@ already sends %@ on this Mac, and %@ uses that key." = "« %@ » envoie déjà %@ sur ce Mac, et « %@ » utilise cette touche.";
+"Voice Hub could not change the key mapping for %@." = "Voice Hub n’a pas pu modifier le remappage de touches pour « %@ ».";
+"For the Mic, Do Not Disturb or Spotlight key, click a slot, then choose the key under Special key. While such a key is assigned, its macOS function does not work. It works again when you clear the shortcut or quit Voice Hub." = "Pour la touche micro, Ne pas déranger ou Spotlight, cliquez sur un emplacement, puis choisissez la touche sous Touche spéciale. Tant qu’une telle touche est attribuée, sa fonction macOS ne marche pas. Elle revient quand vous effacez le raccourci ou quittez Voice Hub.";
+"Choose a key" = "Choisir une touche";
 
 /* ==== vh-agent-cli WP-A: core control ==== */
 

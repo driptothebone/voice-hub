@@ -4,14 +4,44 @@ import Foundation
 /// User-configurable global hotkey (Carbon `RegisterEventHotKey` — no
 /// Accessibility permission needed). Persisted as keyCode + Carbon modifier
 /// mask. Default is F16 (the historical VoiceHub dictation key).
+///
+/// A special top-row key (#6) is `special`, with no modifiers. Its `keyCode`
+/// is the F13–F20 key it was last mapped to, only for registering; two
+/// shortcuts with the same special key are the same shortcut, whichever
+/// F-key is behind it.
 struct HotkeyConfig: Hashable {
     var keyCode: UInt32
     var modifiers: UInt32  // Carbon mask: cmdKey | optionKey | controlKey | shiftKey
+    var special: SpecialKey? = nil
 
     static let `default` = HotkeyConfig(keyCode: UInt32(kVK_F16), modifiers: 0)
 
-    /// Human-readable label, e.g. "F16", "⌘⇧D".
+    /// A special key. `keyCode` is where it is mapped now; until it is mapped,
+    /// the first F-key Voice Hub would try (an older build reading the saved
+    /// shortcut then sees a function key, never a typing key).
+    static func special(_ key: SpecialKey,
+                        keyCode: UInt32 = MappingFunctionKey.searchOrder[0].carbonKeyCode) -> HotkeyConfig {
+        HotkeyConfig(keyCode: keyCode, modifiers: 0, special: key)
+    }
+
+    static func == (lhs: HotkeyConfig, rhs: HotkeyConfig) -> Bool {
+        if lhs.special != nil || rhs.special != nil { return lhs.special == rhs.special }
+        return lhs.keyCode == rhs.keyCode && lhs.modifiers == rhs.modifiers
+    }
+
+    func hash(into hasher: inout Hasher) {
+        if let special {
+            hasher.combine(special)
+        } else {
+            hasher.combine(keyCode)
+            hasher.combine(modifiers)
+        }
+    }
+
+    /// Human-readable label, e.g. "F16", "⌘⇧D", "Mic key" (never the F-key
+    /// behind a special key).
     var display: String {
+        if let special { return L(special.titleKey) }
         var prefix = ""
         if modifiers & UInt32(controlKey) != 0 { prefix += "⌃" }
         if modifiers & UInt32(optionKey) != 0 { prefix += "⌥" }
