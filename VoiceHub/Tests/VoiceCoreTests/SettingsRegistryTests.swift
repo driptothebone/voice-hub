@@ -330,6 +330,21 @@ final class SettingsRegistryTests: XCTestCase {
         XCTAssertEqual(set("shortcuts.read_selection.1", "mic").value, "mic", "free again once cleared")
     }
 
+    /// Review 2, follow-up 1: the preview was fine but the write did not land
+    /// on every keyboard. The command fails and the slot keeps its shortcut.
+    func testASpecialKeyWhoseMappingDidNotLandIsRefusedAndTheSlotKeepsItsShortcut() throws {
+        let slot = MacroSlot(.readSelection, 0)
+        let f15 = try ShortcutParser.parse("f15")
+        _ = set("shortcuts.read_selection.1", "f15")
+        XCTAssertEqual(backend.macroBindings.shortcut(slot), f15)
+        backend.specialKeyWritesFail = [.spotlight]
+        let refused = refusal("shortcuts.read_selection.1", "spotlight")
+        XCTAssertEqual(refused?.code, .invalidArgument)
+        XCTAssertTrue(refused?.message.contains("Voice Hub could not change the key mapping for Spotlight key.") == true,
+                      refused?.message ?? "")
+        XCTAssertEqual(backend.macroBindings.shortcut(slot), f15, "the old shortcut stays")
+    }
+
     func testDevicesMatchByUIDOrNameAndListConnectedOnes() throws {
         XCTAssertEqual(try info("audio.microphone")["value"], "automatic")
         XCTAssertEqual(try info("audio.microphone")["allowed"], ["automatic", "BuiltInMic", "USB-1"])
@@ -715,9 +730,16 @@ final class FakeSettingsBackend: SettingsBackend {
     var macroBindings = MacroBindings.defaults
     var macroRegistration: [MacroSlot: MacroRegistration] = [:]
 
-    func setMacroShortcut(_ shortcut: HotkeyConfig?, for slot: MacroSlot) {
+    /// Special keys whose mapping the app would write without it landing.
+    var specialKeyWritesFail: Set<SpecialKey> = []
+
+    func setMacroShortcut(_ shortcut: HotkeyConfig?, for slot: MacroSlot) -> SpecialKeyMessage? {
         calls.append("shortcut \(slot.action.rawValue)[\(slot.index)]")
+        if let key = shortcut?.special, specialKeyWritesFail.contains(key) {
+            return .problem(.unavailable, shown: key.titleKey, usedBy: nil)
+        }
         macroBindings.set(shortcut, for: slot)
+        return nil
     }
 
     /// Special keys that cannot be mapped, as the app's key mapping would say.

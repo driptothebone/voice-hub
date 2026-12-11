@@ -1,10 +1,12 @@
 import Foundation
 import IOKit.hidsystem
 
-/// The user key mapping, the `UserKeyMapping` property that
-/// `hidutil property --set '{"UserKeyMapping":[…]}'` changes, read and
-/// written on the HID event system client as `hidutil` does without
-/// `--matching` (#6). No helper tool, no permission prompt.
+/// The user key mapping of each keyboard-like HID service, the
+/// `UserKeyMapping` property that `hidutil property --matching … --set`
+/// changes (#6). Read and written per service, never on the event system
+/// client: a client-wide write (`hidutil` without `--matching`) replaces
+/// every service's list, and with it any remap made for one keyboard. No
+/// helper tool, no permission prompt.
 ///
 /// Thin on purpose: which entries to add or remove, and the merge that keeps
 /// every other entry as it is, are `SpecialKeyMapper` (unit-tested on Linux).
@@ -14,22 +16,97 @@ final class HIDUserKeyMapping: UserKeyMappingSystem {
     private static let srcKey = "HIDKeyboardModifierMappingSrc"
     private static let dstKey = "HIDKeyboardModifierMappingDst"
 
+    /// Usages of the services that may send a special key: keyboard, keypad,
+    /// consumer control (Mic, Spotlight) and system control (Do Not Disturb).
+    private static let keyUsages: Set<[Int]> = [[0x01, 0x06], [0x01, 0x07], [0x0C, 0x01], [0x01, 0x80]]
+
     private let client = IOHIDEventSystemClientCreateSimpleClient(kCFAllocatorDefault)
+    private var notifyPort: IONotificationPortRef?
+    private var addedIterator: io_iterator_t = 0
+    private var changed: (() -> Void)?
+    private var pending: [DispatchWorkItem] = []
 
-    func readEntries() -> [KeyMappingEntry]? {
-        readItems()?.compactMap(Self.entry)
+    let session: String = HIDUserKeyMapping.bootSession()
+
+    deinit {
+        if addedIterator != 0 { IOObjectRelease(addedIterator) }
+        if let notifyPort { IONotificationPortDestroy(notifyPort) }
     }
 
-    func write(remove: [KeyMappingEntry], add: [KeyMappingEntry]) -> Bool {
-        guard let items = readItems() else { return false }
+    func readServices() -> [KeyMappingServiceID: [KeyMappingEntry]]? {
+        var out: [KeyMappingServiceID: [KeyMappingEntry]] = [:]
+        for (id, service) in keyServices() {
+            guard let items = Self.readItems(service) else { return nil }
+            out[id] = items.compactMap(Self.entry)
+        }
+        return out
+    }
+
+    func write(service id: KeyMappingServiceID, remove: [KeyMappingEntry], add: [KeyMappingEntry]) -> Bool {
+        guard let service = keyServices()[id], let items = Self.readItems(service) else { return false }
         let merged = SpecialKeyMapper.merge(items, remove: remove, add: add, entry: Self.entry, make: Self.item)
-        return IOHIDEventSystemClientSetProperty(client, Self.property, merged as CFArray)
+        return IOHIDServiceClientSetProperty(service, Self.property, merged as CFArray)
     }
 
-    /// Every item of the mapping as it is (an empty list when there is none),
-    /// or nil when the property is something other than a list.
-    private func readItems() -> [Any]? {
-        guard let value = IOHIDEventSystemClientCopyProperty(client, Self.property) else { return [] }
+    /// A new HID event service (a keyboard plugged in, or a Bluetooth one
+    /// reconnecting) gets only the client-wide mapping, so Voice Hub's
+    /// entries are put back. The event system lists a service a moment after
+    /// IOKit publishes it, hence the delays.
+    func watchServices(_ changed: @escaping () -> Void) {
+        guard notifyPort == nil, let port = IONotificationPortCreate(kIOMainPortDefault) else { return }
+        notifyPort = port
+        self.changed = changed
+        IONotificationPortSetDispatchQueue(port, .main)
+        let callback: IOServiceMatchingCallback = { context, iterator in
+            guard let context else { return }
+            let me = Unmanaged<HIDUserKeyMapping>.fromOpaque(context).takeUnretainedValue()
+            if HIDUserKeyMapping.drain(iterator) { me.servicesAppeared() }
+        }
+        let status = IOServiceAddMatchingNotification(port, kIOFirstMatchNotification, IOServiceMatching("IOHIDEventService"),
+                                                      callback, Unmanaged.passUnretained(self).toOpaque(), &addedIterator)
+        if status == KERN_SUCCESS { _ = Self.drain(addedIterator) }   // arms the notification; these exist already
+    }
+
+    private func servicesAppeared() {
+        pending.forEach { $0.cancel() }
+        pending = [1.0, 4.0].map { delay in
+            let work = DispatchWorkItem { [weak self] in self?.changed?() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+            return work
+        }
+    }
+
+    /// Release every service the iterator holds. True when there was one.
+    private static func drain(_ iterator: io_iterator_t) -> Bool {
+        var any = false
+        while case let object = IOIteratorNext(iterator), object != 0 {
+            any = true
+            IOObjectRelease(object)
+        }
+        return any
+    }
+
+    /// The services that may send a special key, by registry ID.
+    private func keyServices() -> [KeyMappingServiceID: IOHIDServiceClient] {
+        guard let services = IOHIDEventSystemClientCopyServices(client) as? [IOHIDServiceClient] else { return [:] }
+        var out: [KeyMappingServiceID: IOHIDServiceClient] = [:]
+        for service in services {
+            let pairs = IOHIDServiceClientCopyProperty(service, "DeviceUsagePairs" as CFString) as? [[String: Any]] ?? []
+            let usages = pairs.compactMap { pair -> [Int]? in
+                guard let page = pair["DeviceUsagePage"] as? Int, let usage = pair["DeviceUsage"] as? Int else { return nil }
+                return [page, usage]
+            }
+            guard usages.contains(where: Self.keyUsages.contains),
+                  let id = IOHIDServiceClientGetRegistryID(service) as? NSNumber else { continue }
+            out[id.uint64Value] = service
+        }
+        return out
+    }
+
+    /// Every item of the service's mapping as it is (an empty list when there
+    /// is none), or nil when the property is something other than a list.
+    private static func readItems(_ service: IOHIDServiceClient) -> [Any]? {
+        guard let value = IOHIDServiceClientCopyProperty(service, property) else { return [] }
         return value as? [Any]
     }
 
@@ -43,5 +120,15 @@ final class HIDUserKeyMapping: UserKeyMappingSystem {
 
     private static func item(_ entry: KeyMappingEntry) -> Any {
         [srcKey: NSNumber(value: entry.src), dstKey: NSNumber(value: entry.dst)] as NSDictionary
+    }
+
+    /// The boot session's UUID (`kern.bootsessionuuid`): new at every
+    /// restart, when macOS clears the user key mappings.
+    private static func bootSession() -> String {
+        var size = 0
+        guard sysctlbyname("kern.bootsessionuuid", nil, &size, nil, 0) == 0, size > 0 else { return "unknown" }
+        var buffer = [CChar](repeating: 0, count: size)
+        guard sysctlbyname("kern.bootsessionuuid", &buffer, &size, nil, 0) == 0 else { return "unknown" }
+        return String(cString: buffer)
     }
 }

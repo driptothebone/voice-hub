@@ -234,8 +234,8 @@ final class MacrosTests: XCTestCase {
         XCTAssertEqual(bindings.shortcut(slot), key(kVK_F18))
 
         let workaround = KeyMappingEntry(src: SpecialKey.mic.hidUsage, dst: MappingFunctionKey.f18.hidUsage)
-        for current in [[workaround], []] {
-            let plan = SpecialKeyMapper.plan(wanted: bindings.specialKeys, current: current, owned: [],
+        for current: [KeyMappingEntry] in [[workaround], []] {
+            let plan = SpecialKeyMapper.plan(wanted: bindings.specialKeys, current: [1: current], owned: [:],
                                              busyKeyCodes: bindings.ordinaryKeyCodes)
             XCTAssertEqual(plan, SpecialKeyMappingPlan(), "nothing to map, nothing written")
             let live = bindings.withSpecialKeyCodes(plan.keys.mapValues(\.carbonKeyCode))
@@ -247,7 +247,7 @@ final class MacrosTests: XCTestCase {
         XCTAssertNil(loaded.shortcut(slot)?.special)
 
         let withWorkaround: (MacroBindings) -> SpecialKeyMappingPlan? = { candidate in
-            SpecialKeyMapper.plan(wanted: candidate.specialKeys, current: [workaround], owned: [],
+            SpecialKeyMapper.plan(wanted: candidate.specialKeys, current: [1: [workaround]], owned: [:],
                                   busyKeyCodes: candidate.ordinaryKeyCodes)
         }
         XCTAssertEqual(bindings.specialKeyRefusal(.special(.mic), for: MacroSlot(.stopSpeech, 0), plan: withWorkaround)?.english,
@@ -257,7 +257,7 @@ final class MacrosTests: XCTestCase {
         var chosen = bindings
         chosen.set(.special(.mic), for: slot)
         XCTAssertEqual(withWorkaround(chosen)?.keys, [.mic: .f18], "the workaround's F18 is reused")
-        XCTAssertEqual(withWorkaround(chosen)?.add, [], "no second entry")
+        XCTAssertEqual(withWorkaround(chosen)?.changes, [:], "no second entry")
     }
 
     func testASpecialKeyIsRefusedLikeOtherConflictsOrWhenItCannotBeMapped() {
@@ -281,13 +281,13 @@ final class MacrosTests: XCTestCase {
         var planned: MacroBindings?
         let refusal = bindings.specialKeyRefusal(.special(.spotlight), for: readSelection) { candidate in
             planned = candidate
-            return SpecialKeyMapper.plan(wanted: candidate.specialKeys, current: [workaround], owned: [],
+            return SpecialKeyMapper.plan(wanted: candidate.specialKeys, current: [1: [workaround]], owned: [:],
                                          busyKeyCodes: candidate.ordinaryKeyCodes)
         }
         XCTAssertEqual(refusal?.english, "Spotlight key already sends F16 on this Mac, and Start/stop dictation uses that key.")
         XCTAssertEqual(planned?.specialKeys, [.spotlight, .mic], "previewed with the new key in place")
         XCTAssertNil(bindings.specialKeyRefusal(.special(.spotlight), for: readSelection) { candidate in
-            SpecialKeyMapper.plan(wanted: candidate.specialKeys, current: [], owned: [], busyKeyCodes: candidate.ordinaryKeyCodes)
+            SpecialKeyMapper.plan(wanted: candidate.specialKeys, current: [1: []], owned: [:], busyKeyCodes: candidate.ordinaryKeyCodes)
         }, "a free F-key: accepted")
     }
 }

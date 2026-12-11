@@ -54,7 +54,10 @@ protocol SettingsBackend: AnyObject {
     // Macros
     var macroBindings: MacroBindings { get }
     var macroRegistration: [MacroSlot: MacroRegistration] { get }
-    func setMacroShortcut(_ shortcut: HotkeyConfig?, for slot: MacroSlot)
+    /// Assign or clear a slot. A refusal (a special key whose mapping did not
+    /// land, #6) leaves the slot as it was.
+    @discardableResult
+    func setMacroShortcut(_ shortcut: HotkeyConfig?, for slot: MacroSlot) -> SpecialKeyMessage?
     /// Why `shortcut` cannot go into `slot` (a special key another slot holds
     /// or that cannot be mapped, #6), or nil.
     func macroShortcutRefusal(_ shortcut: HotkeyConfig?, for slot: MacroSlot) -> SpecialKeyMessage?
@@ -627,10 +630,10 @@ struct SettingsRegistry {
                     }
                 }
                 guard shortcut != backend.macroBindings.shortcut(slot) else { return false }
-                if let refusal = backend.macroShortcutRefusal(shortcut, for: slot) {
+                if let refusal = backend.macroShortcutRefusal(shortcut, for: slot)
+                    ?? backend.setMacroShortcut(shortcut, for: slot) {
                     throw invalid(key, value, refusal.english)
                 }
-                backend.setMacroShortcut(shortcut, for: slot)
                 return true
             })
     }
