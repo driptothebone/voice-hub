@@ -206,9 +206,97 @@ final class PathTestNetwork {
     func stop() { lock.lock(); let all = retained; lock.unlock(); all.forEach { $0.stop() } }
 }
 
+/// A throwaway suite whose values are the platform's preferences
+/// (`.platform`, the default) or live only in this object (`.memory`).
+///
+/// `.memory` is for tests of the store, writer and models that don't test
+/// persistence (#16): nothing reaches the platform's preferences daemon, so
+/// a write it drops or a flush it fails or stalls on a loaded machine can't
+/// change their result. `synchronize()` reports saved, as there is nothing to
+/// flush. Like every `Suite`, it drops writes once `ThrowawayDefaults.remove`
+/// took its suite away. Tests of saving, flushing and relaunching keep
+/// `.platform`.
+class TestDefaults: ThrowawayDefaults.Suite {
+    enum Storage { case platform, memory }
+
+    let storage: Storage
+    private let lock = NSLock()
+    private var values: [String: Any] = [:]
+
+    init(suite: String, storage: Storage = .platform) {
+        self.storage = storage
+        super.init(suiteName: suite)!
+    }
+
+    private var isMemory: Bool { storage == .memory }
+
+    override func object(forKey defaultName: String) -> Any? {
+        guard isMemory else { return super.object(forKey: defaultName) }
+        lock.lock(); defer { lock.unlock() }
+        return values[defaultName]
+    }
+
+    override func set(_ value: Any?, forKey defaultName: String) {
+        guard isMemory else { return super.set(value, forKey: defaultName) }
+        guard !ThrowawayDefaults.isRemoved(throwawaySuite) else { return }
+        lock.lock(); defer { lock.unlock() }
+        values[defaultName] = value
+    }
+
+    override func set(_ value: Int, forKey defaultName: String) {
+        isMemory ? set(value as Any?, forKey: defaultName) : super.set(value, forKey: defaultName)
+    }
+
+    override func set(_ value: Float, forKey defaultName: String) {
+        isMemory ? set(value as Any?, forKey: defaultName) : super.set(value, forKey: defaultName)
+    }
+
+    override func set(_ value: Double, forKey defaultName: String) {
+        isMemory ? set(value as Any?, forKey: defaultName) : super.set(value, forKey: defaultName)
+    }
+
+    override func set(_ value: Bool, forKey defaultName: String) {
+        isMemory ? set(value as Any?, forKey: defaultName) : super.set(value, forKey: defaultName)
+    }
+
+    override func set(_ url: URL?, forKey defaultName: String) {
+        isMemory ? set(url as Any?, forKey: defaultName) : super.set(url, forKey: defaultName)
+    }
+
+    override func removeObject(forKey defaultName: String) {
+        isMemory ? set(nil as Any?, forKey: defaultName) : super.removeObject(forKey: defaultName)
+    }
+
+    override func string(forKey defaultName: String) -> String? {
+        isMemory ? object(forKey: defaultName) as? String : super.string(forKey: defaultName)
+    }
+
+    override func data(forKey defaultName: String) -> Data? {
+        isMemory ? object(forKey: defaultName) as? Data : super.data(forKey: defaultName)
+    }
+
+    override func bool(forKey defaultName: String) -> Bool {
+        isMemory ? object(forKey: defaultName) as? Bool ?? false : super.bool(forKey: defaultName)
+    }
+
+    override func integer(forKey defaultName: String) -> Int {
+        isMemory ? object(forKey: defaultName) as? Int ?? 0 : super.integer(forKey: defaultName)
+    }
+
+    override func dictionaryRepresentation() -> [String: Any] {
+        guard isMemory else { return super.dictionaryRepresentation() }
+        lock.lock(); defer { lock.unlock() }
+        return values
+    }
+
+    override func synchronize() -> Bool {
+        isMemory ? true : super.synchronize()
+    }
+}
+
 /// A `UserDefaults` whose writes to the server list can be refused, so a
 /// commit fails the way a full disk or a refused preferences write does.
-final class RefusingDefaults: ThrowawayDefaults.Suite {
+final class RefusingDefaults: TestDefaults {
     var refuseList = false
     private(set) var listWrites = 0
 
@@ -216,7 +304,7 @@ final class RefusingDefaults: ThrowawayDefaults.Suite {
     /// thread reads): lets a test see that a command has read the list.
     var onListRead: (() -> Void)?
 
-    init(suite: String) { super.init(suiteName: suite)! }
+    override init(suite: String, storage: Storage = .platform) { super.init(suite: suite, storage: storage) }
 
     override func object(forKey defaultName: String) -> Any? {
         if defaultName == SpeechServerSettingsStore.serversKey { onListRead?() }
