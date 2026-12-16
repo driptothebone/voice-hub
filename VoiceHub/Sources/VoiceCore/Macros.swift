@@ -192,6 +192,22 @@ struct MacroBindings: Equatable {
         return slot(usingKeyCode: target.carbonKeyCode)?.action.titleKey
     }
 
+    /// The special keys taken out of a slot whose Voice Hub mapping is still
+    /// on some keyboard (#19), with the slot each one left: `noted` (from
+    /// earlier changes) plus every key that left a slot between `before` and
+    /// these bindings, kept only while `stillMapped` names the key. Settings
+    /// and the CLI report each one on that slot.
+    func specialKeysLeftMapped(_ noted: [SpecialKey: MacroSlot], before: MacroBindings,
+                               stillMapped: [SpecialKey]) -> [SpecialKey: MacroSlot] {
+        var out = noted.filter { stillMapped.contains($0.key) }
+        for slot in MacroSlot.all {
+            guard let key = before.shortcut(slot)?.special, shortcut(slot)?.special != key,
+                  stillMapped.contains(key) else { continue }
+            out[key] = slot
+        }
+        return out
+    }
+
     /// The same bindings with each special key's F-key updated to where it
     /// is mapped now (saved, so an older build reading them still sees that
     /// function key).

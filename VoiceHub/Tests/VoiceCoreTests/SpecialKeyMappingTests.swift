@@ -528,6 +528,142 @@ final class SpecialKeyMappingTests: XCTestCase {
         XCTAssertEqual(system.entries, [entry(mic, .f20)], "someone else's entry with the same ID after a restart")
     }
 
+    // MARK: - Several keyboards: #19
+
+    /// #19, 1: keyboard 1 has the workaround (Mic → F18), keyboard 2 sends
+    /// F19 → F18. Reusing F18 would let F19 on keyboard 2 fire the Mic key's
+    /// macro, so the key is refused, the way the free-key search rules out
+    /// an F-key a foreign mapping sends to. Nothing is written.
+    func testReusingAWorkaroundIsRefusedWhenAnotherMappingSendsItsFKey() {
+        let workaround = entry(mic, .f18)
+        let f19ToF18 = KeyMappingEntry(src: MappingFunctionKey.f19.hidUsage, dst: MappingFunctionKey.f18.hidUsage)
+        let system = FakeKeyMapping(services: [Self.keyboard: [.entry(workaround)], Self.external: [.entry(f19ToF18)]])
+        XCTAssertEqual(controller(system).preview(wanted: [mic], busyKeyCodes: []).problems, [mic: .sendsSharedKey(.f18)],
+                       "Settings and the CLI refuse it before assigning")
+        let result = controller(system).apply(wanted: [mic], busyKeyCodes: [])
+        XCTAssertEqual(result.problems, [mic: .sendsSharedKey(.f18)])
+        XCTAssertEqual(result.keys, [:])
+        XCTAssertEqual(system.writes, 0, "neither keyboard's mapping is changed")
+        XCTAssertEqual(records, [:])
+
+        // The same on one keyboard.
+        let one = plan(wanted: [mic], current: [workaround, f19ToF18], owned: [], busyKeyCodes: [])
+        XCTAssertEqual(one.problems, [mic: .sendsSharedKey(.f18)])
+
+        // Two special keys sent to the same F-key: either would fire the
+        // other's macro, so neither is reused.
+        let both = SpecialKeyMapper.plan(wanted: [mic, dnd], current: [Self.keyboard: [workaround], Self.external: [entry(dnd, .f18)]],
+                                         owned: [:], busyKeyCodes: [])
+        XCTAssertEqual(both.problems, [mic: .sendsSharedKey(.f18), dnd: .sendsSharedKey(.f18)])
+        XCTAssertEqual(both.keys, [:])
+
+        // The same key sent to F18 on both keyboards is one mapping, reused.
+        let same = SpecialKeyMapper.plan(wanted: [mic], current: [Self.keyboard: [workaround], Self.external: [workaround]],
+                                         owned: [:], busyKeyCodes: [])
+        XCTAssertEqual(same.keys, [mic: .f18])
+        XCTAssertEqual(same.problems, [:])
+
+        // A mapping that only remaps F18 itself (sends it elsewhere) is not
+        // another key sending F18: the workaround is still reused.
+        let f18Away = KeyMappingEntry(src: MappingFunctionKey.f18.hidUsage, dst: capsToEscape.dst)
+        XCTAssertEqual(plan(wanted: [mic], current: [workaround, f18Away], owned: [], busyKeyCodes: []).keys, [mic: .f18])
+    }
+
+    /// #19, 2: a keyboard that sends the Mic key elsewhere turned the
+    /// shortcut off when it arrived. Once it is unplugged, planning again
+    /// (the HID layer now watches removals too) brings the shortcut back on
+    /// the remaining keyboard's workaround, with nothing to write.
+    func testUnpluggingTheKeyboardThatKeptAKeyOffBringsItBack() {
+        let system = FakeKeyMapping(services: [Self.keyboard: [.entry(entry(mic, .f18))]])
+        XCTAssertEqual(controller(system).apply(wanted: [mic], busyKeyCodes: []).keys, [mic: .f18])
+
+        system.services[Self.external] = [.entry(entry(mic, .f17))]
+        let attached = controller(system).apply(wanted: [mic], busyKeyCodes: [])
+        XCTAssertEqual(attached.problems, [mic: .remappedElsewhere], "remapped elsewhere: the shortcut is off")
+
+        system.services[Self.external] = nil
+        let removed = controller(system).apply(wanted: [mic], busyKeyCodes: [])
+        XCTAssertEqual(removed.keys, [mic: .f18], "back on")
+        XCTAssertEqual(removed.problems, [:])
+        XCTAssertEqual(system.writes, 0)
+    }
+
+    /// #19, 2: the HID layer calls back when a keyboard-like service goes
+    /// away as well as when one appears; both arm their notification. (Read
+    /// from the source: IOKit is not on Linux. The notification itself is
+    /// checked on a Mac.)
+    func testTheHIDLayerWatchesKeyboardsGoingAwayToo() throws {
+        let source = try String(contentsOf: URL(fileURLWithPath: #filePath).resolvingSymlinksInPath()
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/VoiceCore/HIDUserKeyMapping.swift"), encoding: .utf8)
+        let watch = try XCTUnwrap(source.range(of: "func watchServices(").flatMap { start in
+            source.range(of: "\n    }\n", range: start.upperBound..<source.endIndex).map { String(source[start.upperBound..<$0.lowerBound]) }
+        })
+        for notification in ["kIOFirstMatchNotification", "kIOTerminatedNotification"] {
+            XCTAssertTrue(watch.contains("IOServiceAddMatchingNotification(port, \(notification), IOServiceMatching(\"IOHIDEventService\"),"),
+                          notification)
+        }
+        XCTAssertTrue(watch.contains("&addedIterator") && watch.contains("_ = Self.drain(addedIterator)"))
+        XCTAssertTrue(watch.contains("&removedIterator") && watch.contains("_ = Self.drain(removedIterator)"),
+                      "the removal notification is armed")
+        XCTAssertTrue(source.contains("if removedIterator != 0 { IOObjectRelease(removedIterator) }"))
+    }
+
+    /// #19, 3: clearing the Mic key while the second keyboard ignores the
+    /// removal. The clear goes through, the record keeps the entry for a
+    /// retry, and the plan says the key is still mapped (Settings and the
+    /// CLI report it). The next plan with that keyboard working cleans it.
+    func testAClearThatOneKeyboardIgnoresIsReported() {
+        let system = FakeKeyMapping(services: [Self.keyboard: [.entry(capsToEscape)], Self.external: [.entry(perKeyboardRemap)]])
+        XCTAssertEqual(controller(system).apply(wanted: [mic], busyKeyCodes: []).keys, [mic: .f18])
+
+        system.ignoring = [Self.external]
+        let cleared = controller(system).apply(wanted: [], busyKeyCodes: [])
+        XCTAssertEqual(cleared.stillMapped, [mic])
+        XCTAssertEqual(cleared.problems, [:], "nothing wanted is refused")
+        XCTAssertEqual(system.entries(Self.keyboard), [capsToEscape])
+        XCTAssertEqual(system.entries(Self.external), [perKeyboardRemap, entry(mic, .f18)], "still remapped there")
+        XCTAssertEqual(records, [Self.external: [entry(mic, .f18)]], "kept for a retry")
+
+        // Replacing the key with another one: the old key is still mapped,
+        // and the new one, which did not land there, is off.
+        let replaced = controller(system).apply(wanted: [dnd], busyKeyCodes: [])
+        XCTAssertEqual(replaced.stillMapped, [mic])
+        XCTAssertEqual(replaced.problems, [dnd: .unavailable])
+
+        // Quit: reported as not removed, retried at the next launch.
+        XCTAssertFalse(controller(system).removeAll())
+
+        system.ignoring = []
+        let retried = controller(system).apply(wanted: [], busyKeyCodes: [])
+        XCTAssertEqual(retried.stillMapped, [])
+        XCTAssertEqual(system.entries(Self.external), [perKeyboardRemap])
+        XCTAssertEqual(records, [:])
+    }
+
+    /// #19, 3: a refused write, or mappings that cannot be read back, count
+    /// as not removed; a keyboard unplugged meanwhile took the entry with it.
+    func testAClearIsReportedWhenTheRemovalFailsOrCannotBeChecked() {
+        let system = FakeKeyMapping(services: [Self.keyboard: [], Self.external: []])
+        controller(system).apply(wanted: [mic, spotlight], busyKeyCodes: [])
+        system.failing = [Self.external]
+        XCTAssertEqual(controller(system).apply(wanted: [spotlight], busyKeyCodes: []).stillMapped, [mic])
+
+        system.failing = []
+        system.readable = false
+        XCTAssertEqual(controller(system).apply(wanted: [], busyKeyCodes: []).stillMapped, [mic, spotlight],
+                       "nothing could be read, so nothing was taken out")
+
+        system.readable = true
+        system.ignoring = [Self.external]
+        system.beforeWrite = { system.services[Self.external] = nil }
+        XCTAssertEqual(controller(system).apply(wanted: [], busyKeyCodes: []).stillMapped, [],
+                       "the keyboard is gone, and its entry with it")
+        system.beforeWrite = nil
+        XCTAssertEqual(controller(system).apply(wanted: [], busyKeyCodes: []).stillMapped, [])
+        XCTAssertEqual(records, [:])
+    }
+
     // MARK: - Merge and lookup
 
     func testMergeRemovesOnlyExactEntriesAndKeepsEverythingElse() {
@@ -636,6 +772,19 @@ final class SpecialKeyMappingTests: XCTestCase {
         XCTAssertTrue(set.contains("macroBindings = previous"), "a key whose mapping did not land keeps the old binding")
         XCTAssertTrue(start.contains("watchServices"), "a keyboard plugged in later gets the entries")
 
+        // #19: a slot change plans with the bindings before it, so a key it
+        // took out whose mapping a keyboard kept is reported on that slot,
+        // in Settings (the action's note) and the CLI (the slot's warning).
+        XCTAssertTrue(set.contains("applySpecialKeyMappings(before: previous)"))
+        let apply = try body(state, from: "private func applySpecialKeyMappings(", to: "\n    }\n")
+        XCTAssertTrue(apply.contains("specialKeysLeftMapped = macroBindings.specialKeysLeftMapped(specialKeysLeftMapped, before: before ?? macroBindings,"))
+        XCTAssertTrue(apply.contains("stillMapped: plan.stillMapped"))
+        let note = try body(try read("SettingsSection.swift"), from: "private func macroNoteDetail(", to: "\n    }\n")
+        XCTAssertTrue(note.contains("appState.specialKeysLeftMapped[$0]?.action == action"))
+        XCTAssertTrue(note.contains("SpecialKeyMessage.stillMapped(shown: key.titleKey).localized, isWarning: true"))
+        let registry = try body(try read("SettingsRegistry.swift"), from: "private static func shortcut(", to: "\n    }\n")
+        XCTAssertTrue(registry.contains("\"warning\": .optional(leftMapped.map { SpecialKeyMessage.stillMapped(shown: $0.titleKey).english })"))
+
         // Review 2: only per-keyboard writes. A write on the event system
         // client replaces every keyboard's own list.
         let hid = try read("HIDUserKeyMapping.swift")
@@ -651,7 +800,11 @@ final class SpecialKeyMappingTests: XCTestCase {
                        "No free F13–F20 key is left for Mic key. Clear a shortcut or key mapping that uses one.")
         XCTAssertEqual(SpecialKeyMessage.problem(.sendsKeyInUse(.f18), shown: "Mic key", usedBy: "Start/stop dictation").english,
                        "Mic key already sends F18 on this Mac, and Start/stop dictation uses that key.")
-        for problem in [SpecialKeyProblem.noFreeKey, .remappedElsewhere, .sendsKeyInUse(.f13), .unavailable] {
+        XCTAssertEqual(SpecialKeyMessage.problem(.sendsSharedKey(.f18), shown: "Mic key", usedBy: nil).english,
+                       "Mic key already sends F18 on this Mac, and another key mapping sends that key too.")
+        XCTAssertEqual(SpecialKeyMessage.stillMapped(shown: "Mic key").english,
+                       "Mic key did not get its macOS function back on every keyboard: a keyboard kept Voice Hub's key mapping. Voice Hub tries again when a shortcut or keyboard changes, or when it opens.")
+        for problem in [SpecialKeyProblem.noFreeKey, .remappedElsewhere, .sendsKeyInUse(.f13), .sendsSharedKey(.f13), .unavailable] {
             let message = SpecialKeyMessage.problem(problem, shown: "Spotlight key", usedBy: "Stop speech").english
             XCTAssertTrue(message.contains("Spotlight key"), message)
             XCTAssertTrue(message.hasSuffix("."), message)
@@ -670,10 +823,11 @@ final class SpecialKeyMappingTests: XCTestCase {
         let en = try strings("en")
         let fr = try strings("fr")
         var keys = SpecialKey.allCases.flatMap { [$0.titleKey, $0.lostFunctionKey] }
-        keys += [SpecialKeyProblem.noFreeKey, .remappedElsewhere, .sendsKeyInUse(.f13), .unavailable].map {
+        keys += [SpecialKeyProblem.noFreeKey, .remappedElsewhere, .sendsKeyInUse(.f13), .sendsSharedKey(.f13), .unavailable].map {
             SpecialKeyMessage.problem($0, shown: "", usedBy: "").format
         }
         keys.append(SpecialKeyMessage.alsoUsed("", by: "").format)
+        keys.append(SpecialKeyMessage.stillMapped(shown: "").format)
         keys += ["Special key", "Choose a key",
                  "For the Mic, Do Not Disturb or Spotlight key, click a slot, then choose the key under Special key. While such a key is assigned, its macOS function does not work. It works again when you clear the shortcut or quit Voice Hub."]
         for key in keys {

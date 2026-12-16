@@ -289,5 +289,43 @@ final class MacrosTests: XCTestCase {
         XCTAssertNil(bindings.specialKeyRefusal(.special(.spotlight), for: readSelection) { candidate in
             SpecialKeyMapper.plan(wanted: candidate.specialKeys, current: [1: []], owned: [:], busyKeyCodes: candidate.ordinaryKeyCodes)
         }, "a free F-key: accepted")
+
+        // #19: the issue's case through the same preview Settings and the
+        // CLI use. Keyboard 2 sends F19 → F18, so the workaround's F18 is
+        // not reused for the Mic key.
+        let micToF18 = KeyMappingEntry(src: SpecialKey.mic.hidUsage, dst: MappingFunctionKey.f18.hidUsage)
+        let f19ToF18 = KeyMappingEntry(src: MappingFunctionKey.f19.hidUsage, dst: MappingFunctionKey.f18.hidUsage)
+        XCTAssertEqual(MacroBindings.defaults.specialKeyRefusal(.special(.mic), for: readSelection) { candidate in
+            SpecialKeyMapper.plan(wanted: candidate.specialKeys, current: [1: [micToF18], 2: [f19ToF18]], owned: [:],
+                                  busyKeyCodes: candidate.ordinaryKeyCodes)
+        }?.english, "Mic key already sends F18 on this Mac, and another key mapping sends that key too.")
+    }
+
+    /// #19: a special key taken out of a slot (cleared or replaced) while a
+    /// keyboard kept its mapping is noted on that slot, and only while the
+    /// plan still says it is mapped.
+    func testASpecialKeyClearedWhileAKeyboardKeptItsMappingIsNotedOnItsSlot() {
+        let stopSpeech = MacroSlot(.stopSpeech, 0)
+        let pauseResume = MacroSlot(.pauseResume, 1)
+        var before = MacroBindings.defaults
+        before.set(.special(.mic), for: stopSpeech)
+        before.set(.special(.spotlight), for: pauseResume)
+
+        var cleared = before
+        cleared.set(nil, for: stopSpeech)
+        XCTAssertEqual(cleared.specialKeysLeftMapped([:], before: before, stillMapped: [.mic]), [.mic: stopSpeech])
+        XCTAssertEqual(cleared.specialKeysLeftMapped([:], before: before, stillMapped: []), [:], "removed everywhere")
+
+        var replaced = before
+        replaced.set(key(kVK_F20), for: pauseResume)
+        XCTAssertEqual(replaced.specialKeysLeftMapped([:], before: before, stillMapped: [.spotlight]), [.spotlight: pauseResume],
+                       "replaced by an ordinary shortcut")
+
+        // A later change (or a keyboard plugged in or out) keeps the note
+        // while the key is still mapped and drops it once it is not.
+        let noted: [SpecialKey: MacroSlot] = [.mic: stopSpeech]
+        XCTAssertEqual(cleared.specialKeysLeftMapped(noted, before: cleared, stillMapped: [.mic]), noted)
+        XCTAssertEqual(cleared.specialKeysLeftMapped(noted, before: cleared, stillMapped: []), [:])
+        XCTAssertEqual(before.specialKeysLeftMapped([:], before: before, stillMapped: []), [:], "nothing changed")
     }
 }
