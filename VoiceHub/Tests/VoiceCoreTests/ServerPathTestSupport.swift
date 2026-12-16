@@ -320,6 +320,27 @@ final class RefusingDefaults: TestDefaults {
     }
 }
 
+/// Fires once: at the first read of the server list after `arm` saw the
+/// list written again (#16, #21). Locked: the list is read from several
+/// threads. A test sets it up in `RefusingDefaults.onListRead` to make the
+/// platform's preferences lose a list just written, before it is read back.
+final class DropOnce {
+    private let lock = NSLock()
+    private var armedAt: Int?
+    private var done = false
+
+    func arm(afterListWrites writes: Int) { lock.lock(); armedAt = writes; lock.unlock() }
+
+    func fires(listWrites: Int) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        guard !done, let armedAt, listWrites > armedAt else { return false }
+        done = true
+        return true
+    }
+
+    var fired: Bool { lock.lock(); defer { lock.unlock() }; return done }
+}
+
 /// One store, keys and router over a `PathTestNetwork`.
 final class PathTestApp {
     static let key = "vhk_test0001_fakeSecretForTestsOnly0123456789"
@@ -335,10 +356,12 @@ final class PathTestApp {
     let clock = ServerTestClock()
 
     /// - `withPaths` false: the router of #85 (one saved address per entry).
+    /// - `storage`: `.memory` for a test that isn't about persistence and
+    ///   must not depend on the preferences daemon (`TestDefaults`, #16, #21).
     init(network: PathTestNetwork, servers: [SpeechServer], location: SpeechEngineLocation = .servers,
-         withPaths: Bool = true) throws {
+         withPaths: Bool = true, storage: TestDefaults.Storage = .platform) throws {
         self.network = network
-        defaults = ThrowawayDefaults.open(suite) { RefusingDefaults(suite: $0) }
+        defaults = ThrowawayDefaults.open(suite) { RefusingDefaults(suite: $0, storage: storage) }
         store = SpeechServerSettingsStore(defaults: defaults, notifications: NotificationCenter())
         folder = FileManager.default.temporaryDirectory.appendingPathComponent("vhp3-paths-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

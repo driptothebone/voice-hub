@@ -652,22 +652,3 @@ final class SpeechServerPairingSafetyTests: XCTestCase {
         XCTAssertNil(app.keys.keys["known"], "a key is left for a server that is gone")
     }
 }
-
-/// Fires once: at the first read of the server list after `arm` saw the
-/// list written again (#16). Locked: the list is read from several threads.
-private final class DropOnce {
-    private let lock = NSLock()
-    private var armedAt: Int?
-    private var done = false
-
-    func arm(afterListWrites writes: Int) { lock.lock(); armedAt = writes; lock.unlock() }
-
-    func fires(listWrites: Int) -> Bool {
-        lock.lock(); defer { lock.unlock() }
-        guard !done, let armedAt, listWrites > armedAt else { return false }
-        done = true
-        return true
-    }
-
-    var fired: Bool { lock.lock(); defer { lock.unlock() }; return done }
-}
