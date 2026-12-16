@@ -146,6 +146,18 @@ struct MacroBindings: Equatable {
         return keys
     }
 
+    /// The F13–F20 key each special key was last mapped to (its saved
+    /// `keyCode`), so a restart maps it to the same key again.
+    var specialKeyLastKeys: [SpecialKey: MappingFunctionKey] {
+        var out: [SpecialKey: MappingFunctionKey] = [:]
+        for slot in MacroSlot.all {
+            guard let shortcut = shortcut(slot), let key = shortcut.special, out[key] == nil,
+                  let target = MappingFunctionKey(carbonKeyCode: shortcut.keyCode) else { continue }
+            out[key] = target
+        }
+        return out
+    }
+
     /// Key codes of the ordinary shortcuts (any modifiers). An F13–F20 key
     /// among them is not free for a special key.
     var ordinaryKeyCodes: Set<UInt32> {

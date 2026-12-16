@@ -1326,7 +1326,8 @@ final class VoiceAppState: ObservableObject {
     /// Nil for ordinary shortcuts, which keep their own rules.
     func macroShortcutRefusal(_ shortcut: HotkeyConfig?, for slot: MacroSlot) -> SpecialKeyMessage? {
         macroBindings.specialKeyRefusal(shortcut, for: slot) { [specialKeyMapping] candidate in
-            specialKeyMapping?.preview(wanted: candidate.specialKeys, busyKeyCodes: candidate.ordinaryKeyCodes)
+            specialKeyMapping?.preview(wanted: candidate.specialKeys, busyKeyCodes: candidate.ordinaryKeyCodes,
+                                       lastKeys: candidate.specialKeyLastKeys)
         }
     }
 
@@ -1370,7 +1371,8 @@ final class VoiceAppState: ObservableObject {
     private func applySpecialKeyMappings() -> SpecialKeyMappingPlan? {
         guard let specialKeyMapping else { return nil }
         let plan = specialKeyMapping.apply(wanted: macroBindings.specialKeys,
-                                           busyKeyCodes: macroBindings.ordinaryKeyCodes)
+                                           busyKeyCodes: macroBindings.ordinaryKeyCodes,
+                                           lastKeys: macroBindings.specialKeyLastKeys)
         specialKeyPlan = plan
         for (key, problem) in plan.problems.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
             logDiagnostic("Special key \(key.rawValue) not mapped: \(problem)")

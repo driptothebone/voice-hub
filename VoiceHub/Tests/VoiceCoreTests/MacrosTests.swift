@@ -260,6 +260,31 @@ final class MacrosTests: XCTestCase {
         XCTAssertEqual(withWorkaround(chosen)?.changes, [:], "no second entry")
     }
 
+    /// A special key's saved F-key is what a restart maps it to again, so it
+    /// keeps sending the same key every boot (the owner's login item writes
+    /// Mic → F18 for the whole Mac at login).
+    func testASpecialKeyRemembersItsFKeyAcrossARestart() throws {
+        let (defaults, cleanup) = freshDefaults()
+        defer { cleanup() }
+        var bindings = MacroBindings.defaults
+        bindings.set(.special(.mic), for: MacroSlot(.readSelection, 0))
+        bindings.set(key(kVK_F17), for: MacroSlot(.stopSpeech, 0))
+        XCTAssertEqual(bindings.specialKeyLastKeys, [.mic: .f20], "not mapped yet: the first key tried")
+
+        let workaround = KeyMappingEntry(src: SpecialKey.mic.hidUsage, dst: MappingFunctionKey.f18.hidUsage)
+        let reused = SpecialKeyMapper.plan(wanted: bindings.specialKeys, current: [1: [workaround]], owned: [:],
+                                           busyKeyCodes: bindings.ordinaryKeyCodes, lastKeys: bindings.specialKeyLastKeys)
+        XCTAssertEqual(reused.keys, [.mic: .f18])
+        bindings.withSpecialKeyCodes(reused.keys.mapValues(\.carbonKeyCode)).save(to: defaults)
+
+        let relaunched = MacroBindings.load(from: defaults, legacyDictation: nil)
+        XCTAssertEqual(relaunched.specialKeyLastKeys, [.mic: .f18], "ordinary F17 is not listed")
+        let afterRestart = SpecialKeyMapper.plan(wanted: relaunched.specialKeys, current: [1: []], owned: [:],
+                                                 busyKeyCodes: relaunched.ordinaryKeyCodes,
+                                                 lastKeys: relaunched.specialKeyLastKeys)
+        XCTAssertEqual(afterRestart.keys, [.mic: .f18], "the mapping is gone after a restart; the F-key is not")
+    }
+
     func testASpecialKeyIsRefusedLikeOtherConflictsOrWhenItCannotBeMapped() {
         var bindings = MacroBindings.defaults
         bindings.set(.special(.mic), for: MacroSlot(.stopSpeech, 0))
