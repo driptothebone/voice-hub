@@ -94,8 +94,9 @@ final class SpeechServerPairingSafetyTests: XCTestCase {
         return hub
     }
 
-    private func start(_ servers: [SpeechServer] = [], keys: [String: String] = [:]) throws -> PairBench {
-        bench = try PairBench(network: network, servers: servers, keys: keys)
+    private func start(_ servers: [SpeechServer] = [], keys: [String: String] = [:],
+                       storage: TestDefaults.Storage = .platform) throws -> PairBench {
+        bench = try PairBench(network: network, servers: servers, keys: keys, storage: storage)
         return bench
     }
 
@@ -361,9 +362,31 @@ final class SpeechServerPairingSafetyTests: XCTestCase {
     }
 
     func testTheFormStaysOpenWithTheKeyHeldWhenTheBindingCantBeWritten() throws {
+        try assertTheFormStaysOpenUntilTheBindingIsWritten()
+    }
+
+    /// #16: under load in CI the second Connect sometimes never saved,
+    /// because the preferences daemon didn't keep the list it wrote. The
+    /// test's preferences live only in memory, so a daemon that loses that
+    /// list can't change the result.
+    func testTheSecondConnectSavesTheBindingWhateverThePreferencesDaemonKeeps() throws {
+        try assertTheFormStaysOpenUntilTheBindingIsWritten(daemonLosesTheWrittenList: true)
+    }
+
+    /// `daemonLosesTheWrittenList`: right after the second Connect writes the
+    /// list, the platform's preferences for this suite (another object over
+    /// the same name, not the bench's) lose it again, before the write is
+    /// read back and checked.
+    private func assertTheFormStaysOpenUntilTheBindingIsWritten(daemonLosesTheWrittenList: Bool = false) throws {
         let hub = try serverWaiting()
         let legacy = SpeechServer(id: "legacy", name: "Old", host: lan)
-        let app = try start([legacy], keys: ["legacy": oldKey])
+        let app = try start([legacy], keys: ["legacy": oldKey], storage: .memory)
+        let platform = ThrowawayDefaults.open(app.suite)
+        let drop = DropOnce()
+        app.defaults.onListRead = { [weak defaults = app.defaults] in
+            guard let defaults, drop.fires(listWrites: defaults.listWrites) else { return }
+            platform.removeObject(forKey: SpeechServerSettingsStore.serversKey)
+        }
         let model = model(app)
         app.defaults.refuseList = true
         model.startPairingAgain("legacy")
@@ -376,11 +399,15 @@ final class SpeechServerPairingSafetyTests: XCTestCase {
         XCTAssertNil(app.saved?.serverID)
 
         app.defaults.refuseList = false
+        if daemonLosesTheWrittenList { drop.arm(afterListWrites: app.defaults.listWrites) }
         model.connect()
         waitUntil { settled(model) }
         XCTAssertFalse(model.isEditing)
         XCTAssertEqual(app.saved?.serverID, serverX)
         XCTAssertEqual(hub.log.filter { $0 == "POST /pair" }.count, 1, "the code was used once")
+        XCTAssertEqual(drop.fired, daemonLosesTheWrittenList, "the second Connect read its list back")
+        XCTAssertNil(platform.object(forKey: SpeechServerSettingsStore.serversKey),
+                     "nothing of this test goes through the preferences daemon")
     }
 
     // MARK: 5. Pairing never overwrites another edit of the list
@@ -624,4 +651,23 @@ final class SpeechServerPairingSafetyTests: XCTestCase {
         XCTAssertEqual(app.store.load().servers.map(\.id), ["a"])
         XCTAssertNil(app.keys.keys["known"], "a key is left for a server that is gone")
     }
+}
+
+/// Fires once: at the first read of the server list after `arm` saw the
+/// list written again (#16). Locked: the list is read from several threads.
+private final class DropOnce {
+    private let lock = NSLock()
+    private var armedAt: Int?
+    private var done = false
+
+    func arm(afterListWrites writes: Int) { lock.lock(); armedAt = writes; lock.unlock() }
+
+    func fires(listWrites: Int) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        guard !done, let armedAt, listWrites > armedAt else { return false }
+        done = true
+        return true
+    }
+
+    var fired: Bool { lock.lock(); defer { lock.unlock() }; return done }
 }

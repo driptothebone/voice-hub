@@ -437,8 +437,10 @@ final class ServerSpeechStatusTests: XCTestCase {
         private let lock = NSLock()
         private var count = 0
 
-        init(now: Date) {
-            defaults = ThrowawayDefaults.open(suite)
+        /// `storage`: `.memory` for a test that must not depend on the
+        /// preferences daemon (`TestDefaults`, #16).
+        init(now: Date, storage: TestDefaults.Storage = .platform) {
+            defaults = ThrowawayDefaults.open(suite) { TestDefaults(suite: $0, storage: storage) }
             store = SpeechServerSettingsStore(defaults: defaults, notifications: center)
             let store = store
             model = ServerSpeechStatusModel(
@@ -560,8 +562,28 @@ final class ServerSpeechStatusTests: XCTestCase {
     }
 
     func testSavingThisMacWhileASuccessfulCheckIsBlockedDropsTheCheck() throws {
-        let rig = SettingsRig(now: now)
+        try assertSavingThisMacDropsTheBlockedCheck()
+    }
+
+    /// #16: under load in CI the choice just saved sometimes read back as not
+    /// the servers, because the preferences daemon didn't keep it. The test's
+    /// preferences live only in memory, so a daemon that loses them can't
+    /// change the result.
+    func testSavingThisMacDropsTheBlockedCheckWhateverThePreferencesDaemonKeeps() throws {
+        try assertSavingThisMacDropsTheBlockedCheck(daemonLosesTheSave: true)
+    }
+
+    /// `daemonLosesTheSave`: right after the first save, the platform's
+    /// preferences for this suite (another object over the same name, not
+    /// the rig's) lose the saved choice and list.
+    private func assertSavingThisMacDropsTheBlockedCheck(daemonLosesTheSave: Bool = false) throws {
+        let rig = SettingsRig(now: now, storage: .memory)
+        let platform = ThrowawayDefaults.open(rig.suite)
         try rig.save(.servers)
+        if daemonLosesTheSave {
+            platform.removeObject(forKey: SpeechServerSettingsStore.locationKey)
+            platform.removeObject(forKey: SpeechServerSettingsStore.serversKey)
+        }
         rig.gate = DispatchSemaphore(value: 0)
         rig.model.refresh(localAvailable: true)             // popover opens, check blocked
         XCTAssertTrue(rig.model.showsBackupUse)
@@ -574,6 +596,9 @@ final class ServerSpeechStatusTests: XCTestCase {
         settle()
         XCTAssertNil(rig.model.line, "the late server answer belongs to a choice that is gone")
         XCTAssertFalse(rig.model.showsBackupUse)
+        XCTAssertNil(platform.object(forKey: SpeechServerSettingsStore.locationKey),
+                     "nothing of this test goes through the preferences daemon")
+        XCTAssertNil(platform.object(forKey: SpeechServerSettingsStore.serversKey))
     }
 
     func testALateAnswerIsDroppedEvenIfNoNotificationAnnouncedTheChange() throws {

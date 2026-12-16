@@ -536,10 +536,13 @@ final class PairBench {
     let keys: MemoryServerKeyStore
     let network: PathTestNetwork
 
-    init(network: PathTestNetwork, servers: [SpeechServer], keys: [String: String] = [:]) throws {
+    /// `storage`: `.memory` for a test that isn't about persistence and must
+    /// not depend on the preferences daemon (`TestDefaults`, #16).
+    init(network: PathTestNetwork, servers: [SpeechServer], keys: [String: String] = [:],
+         storage: TestDefaults.Storage = .platform) throws {
         self.network = network
         self.keys = MemoryServerKeyStore(keys: keys)
-        defaults = ThrowawayDefaults.open(suite) { RefusingDefaults(suite: $0) }
+        defaults = ThrowawayDefaults.open(suite) { RefusingDefaults(suite: $0, storage: storage) }
         store = SpeechServerSettingsStore(defaults: defaults, notifications: NotificationCenter())
         try store.save(SpeechServerSettings(location: .servers, servers: servers))
     }
