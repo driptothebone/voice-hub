@@ -162,6 +162,22 @@ final class CLIHumanOutputTests: XCTestCase {
                        "interface.language is now system. It takes effect after Voice Hub restarts.\n")
         XCTAssertEqual(output(["settings", "set", "tts.speed", "1.25"], ["settings.set": ["setting": Fixtures.setting, "changed": false]]).out,
                        "tts.speed was already 1.25.\n")
+        // #19: a clear a keyboard did not take is still a clear, and says so.
+        let warning = "Mic key did not get its macOS function back on every keyboard: a keyboard kept Voice Hub's key mapping. Voice Hub tries again when a shortcut or keyboard changes, or when it opens."
+        func clearedSlot(warning: JSONValue) -> JSONValue {
+            ["key": "shortcuts.stop_speech.1", "value": nil, "type": "shortcut", "title": "Stop speech, shortcut 1",
+             "description": "", "default": nil, "applies": "live", "section": "Macros",
+             "display": nil, "status": nil, "warning": warning]
+        }
+        let cleared = clearedSlot(warning: .string(warning))
+        let clear = output(["settings", "set", "shortcuts.stop_speech.1", "none"], ["settings.set": ["setting": cleared, "changed": true]])
+        XCTAssertEqual(clear.out, "shortcuts.stop_speech.1 is now none.\n\(warning)\n")
+        XCTAssertEqual(clear.code, 0, "the slot was cleared")
+        XCTAssertTrue(output(["settings", "get", "shortcuts.stop_speech.1"], ["settings.get": ["setting": cleared]]).out
+                        .hasSuffix("\n\(warning)\n"))
+        let quiet = clearedSlot(warning: .null)
+        XCTAssertEqual(output(["settings", "set", "shortcuts.stop_speech.1", "none"], ["settings.set": ["setting": quiet, "changed": true]]).out,
+                       "shortcuts.stop_speech.1 is now none.\n", "null warning: nothing added")
         XCTAssertEqual(output(["audio", "devices"], ["audio.devices": [
             "inputs": [["uid": "BuiltInMicrophoneDevice", "name": "MacBook Pro Microphone", "selected": false, "default": true],
                        ["uid": "AppleUSBAudioEngine:Mic:1", "name": "USB Mic", "selected": true, "default": false]],

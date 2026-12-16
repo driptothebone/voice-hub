@@ -359,6 +359,7 @@ enum CLIRender {
         if let range = range(setting, compact: false) { lines.append("Allowed: \(range)") }
         if let fallback = setting["default"], fallback != .null { lines.append("Default: \(value(fallback))") }
         if setting["applies"]?.stringValue == "relaunch" { lines.append("Takes effect after Voice Hub restarts.") }
+        if let warning = setting["warning"]?.stringValue, !warning.isEmpty { lines.append(warning) }
         return lines.joined(separator: "\n")
     }
 
@@ -369,6 +370,8 @@ enum CLIRender {
             ? "\(key) was already \(value(setting?["value"]))."
             : "\(key) is now \(value(setting?["value"]))."
         if setting?["applies"]?.stringValue == "relaunch" { text += " It takes effect after Voice Hub restarts." }
+        // A shortcut cleared while a keyboard kept the special key's mapping (#19).
+        if let warning = setting?["warning"]?.stringValue, !warning.isEmpty { text += "\n" + warning }
         return text
     }
 

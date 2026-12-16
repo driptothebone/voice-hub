@@ -306,6 +306,8 @@
 "%@ is already remapped by another key mapping on this Mac." = "%@ is already remapped by another key mapping on this Mac.";
 "%@ already sends %@ on this Mac, and %@ uses that key." = "%@ already sends %@ on this Mac, and %@ uses that key.";
 "Voice Hub could not change the key mapping for %@." = "Voice Hub could not change the key mapping for %@.";
+"%@ already sends %@ on this Mac, and another key mapping sends that key too." = "%@ already sends %@ on this Mac, and another key mapping sends that key too.";
+"%@ did not get its macOS function back on every keyboard: a keyboard kept Voice Hub's key mapping. Voice Hub tries again when a shortcut or keyboard changes, or when it opens." = "%@ did not get its macOS function back on every keyboard: a keyboard kept Voice Hub's key mapping. Voice Hub tries again when a shortcut or keyboard changes, or when it opens.";
 "For the Mic, Do Not Disturb or Spotlight key, click a slot, then choose the key under Special key. While such a key is assigned, its macOS function does not work. It works again when you clear the shortcut or quit Voice Hub." = "For the Mic, Do Not Disturb or Spotlight key, click a slot, then choose the key under Special key. While such a key is assigned, its macOS function does not work. It works again when you clear the shortcut or quit Voice Hub.";
 "Choose a key" = "Choose a key";
 

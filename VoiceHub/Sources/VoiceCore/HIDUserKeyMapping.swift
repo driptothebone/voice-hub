@@ -23,6 +23,7 @@ final class HIDUserKeyMapping: UserKeyMappingSystem {
     private let client = IOHIDEventSystemClientCreateSimpleClient(kCFAllocatorDefault)
     private var notifyPort: IONotificationPortRef?
     private var addedIterator: io_iterator_t = 0
+    private var removedIterator: io_iterator_t = 0
     private var changed: (() -> Void)?
     private var pending: [DispatchWorkItem] = []
 
@@ -30,6 +31,7 @@ final class HIDUserKeyMapping: UserKeyMappingSystem {
 
     deinit {
         if addedIterator != 0 { IOObjectRelease(addedIterator) }
+        if removedIterator != 0 { IOObjectRelease(removedIterator) }
         if let notifyPort { IONotificationPortDestroy(notifyPort) }
     }
 
@@ -50,8 +52,10 @@ final class HIDUserKeyMapping: UserKeyMappingSystem {
 
     /// A new HID event service (a keyboard plugged in, or a Bluetooth one
     /// reconnecting) gets only the client-wide mapping, so Voice Hub's
-    /// entries are put back. The event system lists a service a moment after
-    /// IOKit publishes it, hence the delays.
+    /// entries are put back. A service that goes away (a keyboard unplugged)
+    /// may have been what kept a key off, so the mapping is planned again
+    /// then too (#19). The event system lists or drops a service a moment
+    /// after IOKit publishes or terminates it, hence the delays.
     func watchServices(_ changed: @escaping () -> Void) {
         guard notifyPort == nil, let port = IONotificationPortCreate(kIOMainPortDefault) else { return }
         notifyPort = port
@@ -60,14 +64,19 @@ final class HIDUserKeyMapping: UserKeyMappingSystem {
         let callback: IOServiceMatchingCallback = { context, iterator in
             guard let context else { return }
             let me = Unmanaged<HIDUserKeyMapping>.fromOpaque(context).takeUnretainedValue()
-            if HIDUserKeyMapping.drain(iterator) { me.servicesAppeared() }
+            if HIDUserKeyMapping.drain(iterator) { me.servicesChanged() }
         }
-        let status = IOServiceAddMatchingNotification(port, kIOFirstMatchNotification, IOServiceMatching("IOHIDEventService"),
-                                                      callback, Unmanaged.passUnretained(self).toOpaque(), &addedIterator)
-        if status == KERN_SUCCESS { _ = Self.drain(addedIterator) }   // arms the notification; these exist already
+        let context = Unmanaged.passUnretained(self).toOpaque()
+        // Each call takes its own matching dictionary (the call consumes it).
+        let added = IOServiceAddMatchingNotification(port, kIOFirstMatchNotification, IOServiceMatching("IOHIDEventService"),
+                                                     callback, context, &addedIterator)
+        if added == KERN_SUCCESS { _ = Self.drain(addedIterator) }   // arms the notification; these exist already
+        let removed = IOServiceAddMatchingNotification(port, kIOTerminatedNotification, IOServiceMatching("IOHIDEventService"),
+                                                       callback, context, &removedIterator)
+        if removed == KERN_SUCCESS { _ = Self.drain(removedIterator) }   // arms the notification
     }
 
-    private func servicesAppeared() {
+    private func servicesChanged() {
         pending.forEach { $0.cancel() }
         pending = [1.0, 4.0].map { delay in
             let work = DispatchWorkItem { [weak self] in self?.changed?() }
