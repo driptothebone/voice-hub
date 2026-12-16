@@ -513,6 +513,10 @@ struct SettingsSection: View {
                 return MacroNote(text: L("Press the keys to use. Esc cancels."), isWarning: false)
             }
         }
+        // A special key cleared here whose mapping a keyboard kept (#19).
+        if let key = SpecialKey.allCases.first(where: { appState.specialKeysLeftMapped[$0]?.action == action }) {
+            return MacroNote(text: SpecialKeyMessage.stillMapped(shown: key.titleKey).localized, isWarning: true)
+        }
         for index in 0..<MacroBindings.slotCount {
             let slot = MacroSlot(action, index)
             guard let shortcut = appState.macroBindings.shortcut(slot) else { continue }

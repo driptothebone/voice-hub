@@ -271,6 +271,11 @@ final class VoiceAppState: ObservableObject {
     /// Special keys (#6): the F13–F20 key each assigned one is mapped to now,
     /// and the ones that could not be mapped.
     @Published private(set) var specialKeyPlan = SpecialKeyMappingPlan()
+    /// Special keys taken out of a slot (cleared or replaced) whose Voice Hub
+    /// mapping is still on a keyboard that refused or ignored the removal,
+    /// with that slot (#19). Settings and the CLI say so on that slot until a
+    /// later plan takes the mapping out.
+    @Published private(set) var specialKeysLeftMapped: [SpecialKey: MacroSlot] = [:]
 
     // PER-APP audio device selection for LOCAL STT/TTS. Empty = the machine's
     // default mic / speaker (untouched, no global change). A non-empty value is a
@@ -1305,7 +1310,7 @@ final class VoiceAppState: ObservableObject {
     func setMacroShortcut(_ shortcut: HotkeyConfig?, for slot: MacroSlot) -> SpecialKeyMessage? {
         let previous = macroBindings
         macroBindings.set(shortcut, for: slot)
-        if let plan = applySpecialKeyMappings(), let key = shortcut?.special, plan.keys[key] == nil {
+        if let plan = applySpecialKeyMappings(before: previous), let key = shortcut?.special, plan.keys[key] == nil {
             let problem = plan.problems[key] ?? .unavailable
             let refusal = SpecialKeyMessage.problem(problem, shown: key.titleKey, usedBy: macroBindings.user(of: problem))
             macroBindings = previous
@@ -1345,6 +1350,7 @@ final class VoiceAppState: ObservableObject {
 
     /// A keyboard appeared (plugged in, or a Bluetooth one reconnecting): it
     /// has none of Voice Hub's entries yet, so the mapping is planned again.
+    /// The same when one went away (#19): a key it kept off may work again.
     private func keyboardsChanged() {
         let before = specialKeyPlan
         guard applySpecialKeyMappings() != nil else { return }
@@ -1358,22 +1364,29 @@ final class VoiceAppState: ObservableObject {
     func stopSpecialKeyMapping() {
         guard let specialKeyMapping else { return }
         if !specialKeyMapping.removeAll() {
-            logDiagnostic("Special keys: Voice Hub's key mapping could not be removed; the next launch retries")
+            logDiagnostic("Special keys: Voice Hub's key mapping could not be removed from every keyboard; the next launch retries")
         }
         self.specialKeyMapping = nil
     }
 
     /// Map the assigned special keys and drop Voice Hub's mapping for the
     /// others. Each key's F-key goes into its shortcut; the caller saves.
+    /// `before`: the bindings before a slot changed, so a key taken out of a
+    /// slot whose mapping stayed on a keyboard is reported there (#19).
     /// Nil while special keys are not being mapped (tests, RenderCheck).
     @discardableResult
-    private func applySpecialKeyMappings() -> SpecialKeyMappingPlan? {
+    private func applySpecialKeyMappings(before: MacroBindings? = nil) -> SpecialKeyMappingPlan? {
         guard let specialKeyMapping else { return nil }
         let plan = specialKeyMapping.apply(wanted: macroBindings.specialKeys,
                                            busyKeyCodes: macroBindings.ordinaryKeyCodes)
         specialKeyPlan = plan
+        specialKeysLeftMapped = macroBindings.specialKeysLeftMapped(specialKeysLeftMapped, before: before ?? macroBindings,
+                                                                    stillMapped: plan.stillMapped)
         for (key, problem) in plan.problems.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
             logDiagnostic("Special key \(key.rawValue) not mapped: \(problem)")
+        }
+        for key in plan.stillMapped {
+            logDiagnostic("Special key \(key.rawValue) cleared, but a keyboard kept Voice Hub's mapping; retried at the next change")
         }
         guard !plan.keys.isEmpty else { return plan }
         macroBindings = macroBindings.withSpecialKeyCodes(plan.keys.mapValues(\.carbonKeyCode))

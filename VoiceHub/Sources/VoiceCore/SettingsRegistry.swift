@@ -61,6 +61,9 @@ protocol SettingsBackend: AnyObject {
     /// Why `shortcut` cannot go into `slot` (a special key another slot holds
     /// or that cannot be mapped, #6), or nil.
     func macroShortcutRefusal(_ shortcut: HotkeyConfig?, for slot: MacroSlot) -> SpecialKeyMessage?
+    /// Special keys taken out of a slot whose mapping a keyboard kept, with
+    /// that slot (#19): the slot's `warning` says so.
+    var specialKeysLeftMapped: [SpecialKey: MacroSlot] { get }
 
     // Audio devices
     var inputDeviceUID: String { get set }
@@ -613,8 +616,12 @@ struct SettingsRegistry {
             read: { backend in .optional(backend.macroBindings.shortcut(slot).map(ShortcutParser.format)) },
             extras: { backend in
                 let current = backend.macroBindings.shortcut(slot)
+                // A special key cleared from this slot whose mapping a
+                // keyboard kept (#19); null otherwise.
+                let leftMapped = SpecialKey.allCases.first { backend.specialKeysLeftMapped[$0] == slot }
                 return ["display": .optional(current?.display),
-                        "status": current == nil ? .null : .optional(registrationStatus(backend.macroRegistration[slot]))]
+                        "status": current == nil ? .null : .optional(registrationStatus(backend.macroRegistration[slot])),
+                        "warning": .optional(leftMapped.map { SpecialKeyMessage.stillMapped(shown: $0.titleKey).english })]
             },
             write: { backend, value in
                 let shortcut: HotkeyConfig?
