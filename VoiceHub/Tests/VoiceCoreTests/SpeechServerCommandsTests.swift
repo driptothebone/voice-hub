@@ -1138,9 +1138,19 @@ final class ServersControlCommandTests: XCTestCase {
 
     override func setUpWithError() throws {
         network = try PathTestNetwork()
-        bench = try PairBench(network: network, servers: [SpeechServer(id: "old-1", host: "198.51.100.20")],
-                              keys: ["old-1": "vhk_saved001_savedKeyOfAnEntryForTestsOnly012345"])
         savedMake = ServersControlCommands.make
+        try start(storage: .memory)
+    }
+
+    /// The bench and the commands over it. Preferences only in memory by
+    /// default (`TestDefaults`, #21): these tests are about the commands, not
+    /// about persistence, so a write the preferences daemon drops, or a flush
+    /// it fails, on a loaded machine can't change their result. A test that
+    /// relaunches over the saved values starts again with `.platform`.
+    private func start(storage: TestDefaults.Storage) throws {
+        bench?.close()
+        bench = try PairBench(network: network, servers: [SpeechServer(id: "old-1", host: "198.51.100.20")],
+                              keys: ["old-1": "vhk_saved001_savedKeyOfAnEntryForTestsOnly012345"], storage: storage)
         let network = network!, bench = bench!
         ServersControlCommands.make = {
             SpeechServerCommands(store: bench.store, keyStore: bench.keyStore, dial: { network.dial($0, $1, $2) },
@@ -1178,6 +1188,7 @@ final class ServersControlCommandTests: XCTestCase {
     /// (`key_deleted: false`), never a bare success. The key's item is
     /// recorded, and the next run's first change deletes it.
     func testARemoveWhoseKeyTheKeychainKeepsSaysSoAndTheNextRunDeletesIt() throws {
+        try start(storage: .platform) // the next run reads what was saved
         bench.keys.deleteFailure = .keychain(status: -25244)
         let removed = send("servers.remove", ["server": "old-1", "confirm": true])
         bench.keys.deleteFailure = nil
@@ -1206,6 +1217,29 @@ final class ServersControlCommandTests: XCTestCase {
     }
 
     func testAddingPairingAgainAndRemovingNeedConsentBeforeAnythingIsSent() throws {
+        try assertConsentComesBeforeAnythingIsSent()
+    }
+
+    /// #21: under load in CI the last remove sometimes replied with no
+    /// removed server, as when the preferences daemon doesn't keep the list
+    /// it just wrote (its read-back fails and nothing is removed). The test's
+    /// preferences live only in memory, so a daemon that loses that list
+    /// can't change the result.
+    func testConsentThenAddAndRemoveWhateverThePreferencesDaemonKeeps() throws {
+        try assertConsentComesBeforeAnythingIsSent(daemonLosesTheRemoval: true)
+    }
+
+    /// `daemonLosesTheRemoval`: right after the remove writes the list, the
+    /// platform's preferences for this suite (another object over the same
+    /// name, not the bench's) lose it again, before the write is read back
+    /// and checked.
+    private func assertConsentComesBeforeAnythingIsSent(daemonLosesTheRemoval: Bool = false) throws {
+        let platform = ThrowawayDefaults.open(bench.suite)
+        let drop = DropOnce()
+        bench.defaults.onListRead = { [weak defaults = bench.defaults] in
+            guard let defaults, drop.fires(listWrites: defaults.listWrites) else { return }
+            platform.removeObject(forKey: SpeechServerSettingsStore.serversKey)
+        }
         let hub = try hub()
         let before = bench.listBytes
         let gated: [(String, JSONValue)] = [
@@ -1235,8 +1269,13 @@ final class ServersControlCommandTests: XCTestCase {
         XCTAssertEqual(added?.result?["outcome"], "added")
         XCTAssertEqual(bench.keys.keys["paired-1"], hub.pairedKey)
         XCTAssertFalse(added?.result?.encodedString().contains(hub.pairedKey) ?? true)
+        if daemonLosesTheRemoval { drop.arm(afterListWrites: bench.defaults.listWrites) }
         let removed = send("servers.remove", ["server": "old-1", "confirm": true])
         XCTAssertEqual(removed?.result?["removed"]?["id"], "old-1")
+        XCTAssertEqual(bench.store.load().servers.map(\.id), ["paired-1"])
+        XCTAssertEqual(drop.fired, daemonLosesTheRemoval, "the remove's write was read back")
+        XCTAssertNil(platform.object(forKey: SpeechServerSettingsStore.serversKey),
+                     "nothing of this test goes through the preferences daemon")
     }
 
     func testOneCredentialAtATime() throws {
