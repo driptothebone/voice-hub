@@ -426,7 +426,7 @@ final class ServerSpeechStatusTests: XCTestCase {
     /// or `refresh` after the first open: the store's save must reach the model.
     private final class SettingsRig {
         let suite = ThrowawayDefaults.newSuite("server-speech-status")
-        let defaults: UserDefaults
+        let defaults: TestDefaults
         let center = NotificationCenter()
         let store: SpeechServerSettingsStore
         var model: ServerSpeechStatusModel!
@@ -437,9 +437,10 @@ final class ServerSpeechStatusTests: XCTestCase {
         private let lock = NSLock()
         private var count = 0
 
-        /// `storage`: `.memory` for a test that must not depend on the
-        /// preferences daemon (`TestDefaults`, #16).
-        init(now: Date, storage: TestDefaults.Storage = .platform) {
+        /// `storage`: `.memory` (the default): these tests are about the
+        /// model, not about persistence, and must not depend on the
+        /// preferences daemon (`TestDefaults`, #16, #29).
+        init(now: Date, storage: TestDefaults.Storage = .memory) {
             defaults = ThrowawayDefaults.open(suite) { TestDefaults(suite: $0, storage: storage) }
             store = SpeechServerSettingsStore(defaults: defaults, notifications: center)
             let store = store
@@ -473,6 +474,14 @@ final class ServerSpeechStatusTests: XCTestCase {
         var checks: Int { lock.lock(); defer { lock.unlock() }; return count }
     }
 
+    /// A rig in memory whose preferences are checked when the test ends:
+    /// nothing it wrote went through the platform's preferences (#29).
+    private func makeRig() -> SettingsRig {
+        let rig = SettingsRig(now: now)
+        addTeardownBlock { self.assertNothingReachedThePlatform(rig.defaults) }
+        return rig
+    }
+
     // MARK: - Server list changes with the servers still chosen (PR #85 review pass 1, finding 3)
 
     private let studio = SpeechServer(id: "s", name: "Studio Linux", host: "100.64.0.7")
@@ -483,7 +492,7 @@ final class ServerSpeechStatusTests: XCTestCase {
     /// answer must not show, and a fresh check (which finds no server) decides.
     private func assertLateCheckIsDropped(initial: [SpeechServer], change: (SettingsRig) throws -> Void,
                                           file: StaticString = #filePath, line: UInt = #line) throws {
-        let rig = SettingsRig(now: now)
+        let rig = makeRig()
         try rig.save(servers: initial)
         settle()                                      // the save's own notification, before the popover opens
         rig.checkAnswer = false                       // any check after the first finds nothing
@@ -531,7 +540,7 @@ final class ServerSpeechStatusTests: XCTestCase {
     }
 
     func testAListChangeNobodyAnnouncedStillDropsTheLateCheck() throws {
-        let rig = SettingsRig(now: now)
+        let rig = makeRig()
         try rig.save(servers: [studio])
         settle()
         rig.checkAnswer = false
@@ -549,7 +558,7 @@ final class ServerSpeechStatusTests: XCTestCase {
     }
 
     func testUnrelatedPreferenceChangesKeepTheCheckAndItsAnswer() throws {
-        let rig = SettingsRig(now: now)
+        let rig = makeRig()
         try rig.save(servers: [studio])
         settle()
         rig.model.refresh(localAvailable: true)
@@ -577,7 +586,7 @@ final class ServerSpeechStatusTests: XCTestCase {
     /// preferences for this suite (another object over the same name, not
     /// the rig's) lose the saved choice and list.
     private func assertSavingThisMacDropsTheBlockedCheck(daemonLosesTheSave: Bool = false) throws {
-        let rig = SettingsRig(now: now, storage: .memory)
+        let rig = makeRig()
         let platform = ThrowawayDefaults.open(rig.suite)
         try rig.save(.servers)
         if daemonLosesTheSave {
@@ -602,7 +611,7 @@ final class ServerSpeechStatusTests: XCTestCase {
     }
 
     func testALateAnswerIsDroppedEvenIfNoNotificationAnnouncedTheChange() throws {
-        let rig = SettingsRig(now: now)
+        let rig = makeRig()
         try rig.save(.servers)
         rig.gate = DispatchSemaphore(value: 0)
         rig.model.refresh(localAvailable: true)
@@ -617,7 +626,7 @@ final class ServerSpeechStatusTests: XCTestCase {
     }
 
     func testTheDashboardCountAppearsAndGoesWithTheSavedEngine() throws {
-        let rig = SettingsRig(now: now)
+        let rig = makeRig()
         try rig.save(.thisMac)
         rig.model.refresh(localAvailable: true, checkServer: false)   // persistent Dashboard
         XCTAssertFalse(rig.model.showsBackupUse)
@@ -635,7 +644,7 @@ final class ServerSpeechStatusTests: XCTestCase {
     }
 
     func testSwitchingBackToTheServerAfterAnotherChoiceNeedsNewEvidence() throws {
-        let rig = SettingsRig(now: now)
+        let rig = makeRig()
         try rig.save(.servers)
         rig.model.refresh(localAvailable: true)
         spin { rig.model.line != nil }
