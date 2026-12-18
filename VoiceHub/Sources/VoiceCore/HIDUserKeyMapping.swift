@@ -15,6 +15,10 @@ final class HIDUserKeyMapping: UserKeyMappingSystem {
     private static let property = "UserKeyMapping" as CFString
     private static let srcKey = "HIDKeyboardModifierMappingSrc"
     private static let dstKey = "HIDKeyboardModifierMappingDst"
+    /// Voice Hub's tag (`KeyMappingEntry.voiceHub`), true on every item it
+    /// writes. macOS ignores it: the keyboard filter reads only Src and Dst
+    /// from each item (IOHIDFamily, `IOHIDKeyboardFilter::createMapFromArrayOfPairs`).
+    private static let tagKey = "VoiceHubSpecialKey"
 
     /// Usages of the services that may send a special key: keyboard, keypad,
     /// consumer control (Mic, Spotlight) and system control (Do Not Disturb).
@@ -119,16 +123,30 @@ final class HIDUserKeyMapping: UserKeyMappingSystem {
         return value as? [Any]
     }
 
-    /// An item that is exactly a source and a destination; anything else is
-    /// unreadable here and is kept untouched.
+    /// An item that is exactly a source and a destination (someone else's),
+    /// or exactly those and Voice Hub's tag set to true (Voice Hub's, if its
+    /// record names it too). Anything else is unreadable here and is kept
+    /// untouched.
     private static func entry(_ item: Any) -> KeyMappingEntry? {
-        guard let dictionary = item as? [String: Any], dictionary.count == 2,
+        guard let dictionary = item as? [String: Any],
               let src = dictionary[srcKey] as? NSNumber, let dst = dictionary[dstKey] as? NSNumber else { return nil }
-        return KeyMappingEntry(src: src.uint64Value, dst: dst.uint64Value)
+        switch dictionary.count {
+        case 2:
+            return KeyMappingEntry(src: src.uint64Value, dst: dst.uint64Value)
+        case 3:
+            guard let tag = dictionary[tagKey] as? NSNumber, CFGetTypeID(tag) == CFBooleanGetTypeID(),
+                  tag.boolValue else { return nil }
+            return .ours(src.uint64Value, dst.uint64Value)
+        default:
+            return nil
+        }
     }
 
+    /// Voice Hub writes only its own, tagged entries.
     private static func item(_ entry: KeyMappingEntry) -> Any {
-        [srcKey: NSNumber(value: entry.src), dstKey: NSNumber(value: entry.dst)] as NSDictionary
+        var item: [String: Any] = [srcKey: NSNumber(value: entry.src), dstKey: NSNumber(value: entry.dst)]
+        if entry.voiceHub { item[tagKey] = kCFBooleanTrue }
+        return item as NSDictionary
     }
 
     /// The boot session's UUID (`kern.bootsessionuuid`): new at every
