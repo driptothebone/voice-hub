@@ -30,12 +30,18 @@ final class SpeechServerCommandsTests: XCTestCase {
     }
 
     override func tearDown() {
+        assertNothingReachedThePlatform(bench?.defaults)
         bench?.close()
         network?.stop()
     }
 
     // MARK: Fixtures
 
+    /// The bench keeps its preferences only in memory (`PairBench`'s
+    /// default, `TestDefaults`, #29): these tests are about the commands, not
+    /// about persistence, so a write the preferences daemon drops, or a flush
+    /// it fails, on a loaded machine can't change their result. `tearDown`
+    /// checks that nothing reached the platform's preferences.
     private func start(_ servers: [SpeechServer] = [], keys: [String: String] = [:]) throws -> PairBench {
         bench = try PairBench(network: network, servers: servers, keys: keys)
         return bench
@@ -618,11 +624,22 @@ final class SpeechServerCommandsTests: XCTestCase {
     /// Keychain save; meanwhile `command` (Remove or Remove key) reads the
     /// list and queues behind it; then the save goes on. Returns the
     /// replacement's result and the command's reply.
+    ///
+    /// `daemonLosesTheReplacement` (#29): right after the replacement writes
+    /// the list, the platform's preferences for this suite (another object
+    /// over the same name, not the bench's) lose it again, before the write
+    /// is read back and checked.
     private func raceBehindAKeyReplacement(
         _ replace: @escaping (SpeechServerWriter.Transaction, SpeechServer?) -> SpeechServerEdits.KeySave,
-        then command: @escaping (SpeechServerCommands) throws -> JSONValue
+        then command: @escaping (SpeechServerCommands) throws -> JSONValue,
+        daemonLosesTheReplacement: Bool = false, file: StaticString = #filePath, line: UInt = #line
     ) throws -> (SpeechServerEdits.KeySave?, JSONValue?, PairBench) {
         let app = try start([bound("a-1", keyName: "desktop-old")], keys: ["a-1": savedKey])
+        let platform = ThrowawayDefaults.open(app.suite)
+        let drop = DropOnce()
+        // The first list write from here on is the replacement's: the
+        // command only reads the list while the replacement is held.
+        if daemonLosesTheReplacement { drop.arm(afterListWrites: app.defaults.listWrites) }
         let hook = HookedKeyStore(app.keys)
         app.hook = hook
         let saving = DispatchSemaphore(value: 0), release = DispatchSemaphore(value: 0)
@@ -632,7 +649,11 @@ final class SpeechServerCommandsTests: XCTestCase {
         }
         let read = DispatchSemaphore(value: 0)
         let marker = "vh105r7.command"
-        app.defaults.onListRead = { if Thread.current.threadDictionary[marker] != nil { read.signal() } }
+        app.defaults.onListRead = { [weak defaults = app.defaults] in
+            if Thread.current.threadDictionary[marker] != nil { read.signal() }
+            guard let defaults, drop.fires(listWrites: defaults.listWrites) else { return }
+            platform.removeObject(forKey: SpeechServerSettingsStore.serversKey)
+        }
         let store = app.store, keys = app.keyStore, commands = commands(app)
         let lock = NSLock()
         var replaced: SpeechServerEdits.KeySave?
@@ -666,6 +687,9 @@ final class SpeechServerCommandsTests: XCTestCase {
         wait(answered, "the command")
         app.defaults.onListRead = nil
         app.hook = nil
+        XCTAssertEqual(drop.fired, daemonLosesTheReplacement, "the replacement's write was read back", file: file, line: line)
+        XCTAssertNil(platform.object(forKey: SpeechServerSettingsStore.serversKey),
+                     "nothing of this test goes through the preferences daemon", file: file, line: line)
         lock.lock(); defer { lock.unlock() }
         if let failure { throw failure }
         return (replaced, reply, app)
@@ -676,11 +700,21 @@ final class SpeechServerCommandsTests: XCTestCase {
     /// name are the replacement's (unknown until a check says it), never the
     /// replaced key's `desktop-old`.
     func testARemoveQueuedBehindAKeyReplacementReportsTheEntryAsRemoved() throws {
+        try assertRemoveQueuedBehindAKeyReplacement()
+    }
+
+    /// #29: the same, while the preferences daemon loses the replacement's
+    /// list right after it is written (see the Remove key case below).
+    func testARemoveQueuedBehindAKeyReplacementWhateverThePreferencesDaemonKeeps() throws {
+        try assertRemoveQueuedBehindAKeyReplacement(daemonLosesTheReplacement: true)
+    }
+
+    private func assertRemoveQueuedBehindAKeyReplacement(daemonLosesTheReplacement: Bool = false) throws {
         let host = tailnet
         let form = ServerForm(name: "", host: host, port: "8788", key: otherKey)
         let (replaced, reply, app) = try raceBehindAKeyReplacement({ tx, entry in
             SpeechServerEdits().save(form, editing: entry, hasSavedKey: true, in: tx)
-        }, then: { try $0.remove("a-1") })
+        }, then: { try $0.remove("a-1") }, daemonLosesTheReplacement: daemonLosesTheReplacement)
         guard case .saved(let replacement, _)? = replaced else { return XCTFail("\(String(describing: replaced))") }
         XCTAssertNil(replacement.keyName, "the replacement's key name is unknown")
         let removed = try XCTUnwrap(reply)
@@ -698,10 +732,23 @@ final class SpeechServerCommandsTests: XCTestCase {
     /// replacement, its reply names the entry as it was when its key was
     /// deleted: no `desktop-old`.
     func testARemoveKeyQueuedBehindAKeyReplacementReportsTheEntryAsItWasThen() throws {
+        try assertRemoveKeyQueuedBehindAKeyReplacement()
+    }
+
+    /// #29: in CI the replacement this Remove key queues behind once ended
+    /// in `listNotSaved`, as when the preferences daemon doesn't keep the
+    /// list just written (its read-back fails and the commit is undone). The
+    /// class's preferences live only in memory, so a daemon that loses that
+    /// list can't change the result.
+    func testARemoveKeyQueuedBehindAKeyReplacementWhateverThePreferencesDaemonKeeps() throws {
+        try assertRemoveKeyQueuedBehindAKeyReplacement(daemonLosesTheReplacement: true)
+    }
+
+    private func assertRemoveKeyQueuedBehindAKeyReplacement(daemonLosesTheReplacement: Bool = false) throws {
         let key = otherKey
         let (replaced, reply, app) = try raceBehindAKeyReplacement({ tx, _ in
             SpeechServerEdits().replaceKey("a-1", with: key, in: tx)
-        }, then: { try $0.removeKey("a-1") })
+        }, then: { try $0.removeKey("a-1") }, daemonLosesTheReplacement: daemonLosesTheReplacement)
         guard case .saved? = replaced else { return XCTFail("\(String(describing: replaced))") }
         let result = try XCTUnwrap(reply)
         XCTAssertEqual(result["server"]?["id"], "a-1")

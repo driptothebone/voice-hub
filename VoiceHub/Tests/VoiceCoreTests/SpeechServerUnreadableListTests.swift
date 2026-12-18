@@ -164,19 +164,20 @@ extension SpeechServerPersistenceTests {
 
 final class SpeechServersUnreadableListModelTests: XCTestCase {
     private var suiteName = ""
-    private var defaults: UserDefaults!
+    private var defaults: TestDefaults!
     private var keys: MemoryServerKeyStore!
     private let foreign = Data(#"{"schema":999,"servers":[{"id":"foreign","host":"192.0.2.7","port":19999}]}"#.utf8)
 
     override func setUp() {
         super.setUp()
-        let throwaway = ThrowawayDefaults.make("SpeechServersUnreadableListModelTests")
+        let throwaway = ThrowawayDefaults.make("SpeechServersUnreadableListModelTests") { TestDefaults(suite: $0, storage: .memory) }
         suiteName = throwaway.suite
         defaults = throwaway.defaults
         keys = MemoryServerKeyStore()
     }
 
     override func tearDown() {
+        assertNothingReachedThePlatform(defaults)
         defaults = nil
         ThrowawayDefaults.remove(suiteName)
         super.tearDown()
