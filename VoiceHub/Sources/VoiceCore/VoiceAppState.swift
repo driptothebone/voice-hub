@@ -449,6 +449,11 @@ final class VoiceAppState: ObservableObject {
     /// While a slot records: end the recording when Voice Hub stops being the
     /// active app, or another app becomes active (see `beginMacroCapture`).
     private var captureFocusObservers: [(center: NotificationCenter, token: NSObjectProtocol)] = []
+    /// While a slot records: the window it records in (Settings). The
+    /// recording belongs to that window: it ends when the window stops being
+    /// the key window, is minimized or closes, and key presses in any other
+    /// Voice Hub window (the menu-bar popover) are not for it.
+    private weak var captureWindow: NSWindow?
     /// Maps special keys while the app runs. Nil until the app delegate starts
     /// it, so tests, scenarios and RenderCheck never change the key mapping.
     private var specialKeyMapping: SpecialKeyMappingController?
@@ -1443,8 +1448,9 @@ final class VoiceAppState: ObservableObject {
         // Saving ends the recording, so the key's F-key entry is what lands
         // (or fails) before it is saved. Refused then: listen again, with
         // the reason.
+        let window = captureWindow
         if let refusal = setMacroShortcut(shortcut, for: slot) {
-            beginMacroCapture(slot)
+            beginMacroCapture(slot, in: window)
             macroCaptureRefusal = refusal
         }
     }
@@ -1560,10 +1566,15 @@ final class VoiceAppState: ObservableObject {
     /// Those mappings are system-wide while the monitor is local, so the
     /// recording ends (as with Esc) when Voice Hub stops being the active app
     /// or another app becomes active: a redirected key never reaches another
-    /// app.
-    func beginMacroCapture(_ slot: MacroSlot) {
+    /// app. A window can also lose the keyboard while Voice Hub stays active
+    /// (minimized, or the menu-bar popover opened), so the recording is tied
+    /// to `window`, the one the slot was clicked in: it ends when that window
+    /// is no longer the key window, is minimized or closes, and a key press
+    /// in another Voice Hub window ends it too and is left to that window.
+    func beginMacroCapture(_ slot: MacroSlot, in window: NSWindow? = NSApplication.shared.keyWindow) {
         endMacroCapture()
         capturingMacro = slot
+        captureWindow = window
         macroCaptureProblem = nil
         macroCaptureRefusal = nil
         applySpecialKeyMappings()   // sends every special key it can to its recording target
@@ -1584,8 +1595,13 @@ final class VoiceAppState: ObservableObject {
                 self?.endMacroCapture()
             }),
         ]
+        captureFocusObservers += Self.observeCaptureWindow(window) { [weak self] in self?.endMacroCapture() }
         hotkeyCaptureMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self, let slot = capturingMacro else { return event }
+            guard Self.captureTakes(keyPressIn: event.window, recordingIn: captureWindow) else {
+                endMacroCapture()   // typed in another window: not for the slot
+                return event
+            }
             if event.keyCode == UInt16(kVK_Escape) {
                 endMacroCapture()
                 return nil
@@ -1607,6 +1623,25 @@ final class VoiceAppState: ObservableObject {
         }
     }
 
+    /// Call `lost` when the window a slot records in stops being the key
+    /// window, is minimized or closes: Voice Hub can stay the active app
+    /// through all three. With no window to tie the recording to, any window
+    /// losing the keyboard counts.
+    static func observeCaptureWindow(_ window: NSWindow?, lost: @escaping () -> Void)
+        -> [(center: NotificationCenter, token: NSObjectProtocol)] {
+        let center = NotificationCenter.default
+        return [NSWindow.didResignKeyNotification, NSWindow.didMiniaturizeNotification, NSWindow.willCloseNotification].map { name in
+            (center, center.addObserver(forName: name, object: window, queue: .main) { _ in lost() })
+        }
+    }
+
+    /// Whether a key press belongs to the recording: only one in the window
+    /// the slot records in. (No such window: there is nothing to compare.)
+    static func captureTakes(keyPressIn eventWindow: NSWindow?, recordingIn window: NSWindow?) -> Bool {
+        guard let window else { return true }
+        return eventWindow === window
+    }
+
     func endMacroCapture() {
         if let monitor = hotkeyCaptureMonitor {
             NSEvent.removeMonitor(monitor)
@@ -1614,6 +1649,7 @@ final class VoiceAppState: ObservableObject {
         }
         for observer in captureFocusObservers { observer.center.removeObserver(observer.token) }
         captureFocusObservers = []
+        captureWindow = nil
         let wasCapturing = capturingMacro != nil
         capturingMacro = nil
         macroCaptureProblem = nil

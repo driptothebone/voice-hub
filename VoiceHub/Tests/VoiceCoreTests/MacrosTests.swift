@@ -1,3 +1,4 @@
+import AppKit
 import Carbon
 import XCTest
 @testable import VoiceCore
@@ -369,6 +370,47 @@ final class MacrosTests: XCTestCase {
     /// workaround is gone). Mic key is only chosen in the picker, and then the
     /// usual refusal names the slot using F18; choosing it in that same slot
     /// reuses the workaround's F18.
+    /// Review 4 of #15: a recording belongs to the window its slot was
+    /// clicked in. Voice Hub stays the active app when that window is
+    /// minimized, closes, or gives the keyboard to the menu-bar popover, so
+    /// each of those ends the recording (and with it the recording mappings),
+    /// and a key press in another window is never taken for the slot.
+    @MainActor
+    func testARecordingEndsWhenItsWindowLosesTheKeyboardIsMinimizedOrCloses() {
+        func window() -> NSWindow {
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 10, height: 10), styleMask: [.titled],
+                                  backing: .buffered, defer: true)
+            window.isReleasedWhenClosed = false
+            return window
+        }
+        let settings = window(), popover = window()
+        for name in [NSWindow.didResignKeyNotification, NSWindow.didMiniaturizeNotification, NSWindow.willCloseNotification] {
+            var lost = 0
+            let observers = VoiceAppState.observeCaptureWindow(settings) { lost += 1 }
+            XCTAssertEqual(observers.count, 3)
+            NotificationCenter.default.post(name: name, object: popover)
+            XCTAssertEqual(lost, 0, "\(name.rawValue): another window's is not this recording's")
+            NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: settings)
+            XCTAssertEqual(lost, 0)
+            NotificationCenter.default.post(name: name, object: settings)
+            XCTAssertEqual(lost, 1, "\(name.rawValue) ends the recording")
+            for observer in observers { observer.center.removeObserver(observer.token) }
+            NotificationCenter.default.post(name: name, object: settings)
+            XCTAssertEqual(lost, 1, "removed with the recording")
+        }
+        // No window known: any window losing the keyboard ends it.
+        var lost = 0
+        let observers = VoiceAppState.observeCaptureWindow(nil) { lost += 1 }
+        NotificationCenter.default.post(name: NSWindow.didResignKeyNotification, object: popover)
+        XCTAssertEqual(lost, 1)
+        for observer in observers { observer.center.removeObserver(observer.token) }
+
+        XCTAssertTrue(VoiceAppState.captureTakes(keyPressIn: settings, recordingIn: settings))
+        XCTAssertFalse(VoiceAppState.captureTakes(keyPressIn: popover, recordingIn: settings), "typed in the popover")
+        XCTAssertFalse(VoiceAppState.captureTakes(keyPressIn: nil, recordingIn: settings), "no window: not the slot's")
+        XCTAssertTrue(VoiceAppState.captureTakes(keyPressIn: popover, recordingIn: nil))
+    }
+
     func testF18RecordedNextToTheMicWorkaroundStaysF18() throws {
         let (defaults, cleanup) = freshDefaults()
         defer { cleanup() }

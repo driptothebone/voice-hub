@@ -1021,6 +1021,12 @@ final class SpecialKeyMappingTests: XCTestCase {
         XCTAssertTrue(capture.contains("NSWorkspace.didActivateApplicationNotification"))
         XCTAssertEqual(state.components(separatedBy: "captureFocusObservers = [\n").count - 1, 1, "registered in beginMacroCapture only")
         XCTAssertTrue(capture.contains("captureFocusObservers = [\n"))
+        // Review 4: the recording is tied to its window, and a press in
+        // another window ends it and is left to that window.
+        XCTAssertTrue(capture.contains("captureWindow = window"))
+        XCTAssertTrue(capture.contains("captureFocusObservers += Self.observeCaptureWindow(window) { [weak self] in self?.endMacroCapture() }"))
+        XCTAssertTrue(capture.contains("guard Self.captureTakes(keyPressIn: event.window, recordingIn: captureWindow) else {\n                endMacroCapture()"))
+        XCTAssertTrue(end.contains("captureWindow = nil"))
         let choose = try body(state, from: "func chooseSpecialKey(", to: "\n    }\n")
         XCTAssertTrue(choose.contains("if macroBindings.shortcut(slot)?.special == key {\n            endMacroCapture()\n            return"),
                       "the slot's own key is kept as it is, its F-key included")
@@ -1030,7 +1036,7 @@ final class SpecialKeyMappingTests: XCTestCase {
         let save = try body(state, from: "func setMacroShortcut(", to: "\n    }\n")
         XCTAssertTrue(save.contains("{\n        endMacroCapture()\n        let previous = macroBindings"),
                       "the recording ends before the mapping is planned for the save")
-        XCTAssertTrue(choose.contains("if let refusal = setMacroShortcut(shortcut, for: slot) {\n            beginMacroCapture(slot)\n            macroCaptureRefusal = refusal"))
+        XCTAssertTrue(choose.contains("if let refusal = setMacroShortcut(shortcut, for: slot) {\n            beginMacroCapture(slot, in: window)\n            macroCaptureRefusal = refusal"))
         let settings = try read("SettingsSection.swift")
         XCTAssertTrue(settings.contains(".onDisappear { pane.close(); appState.endMacroCapture();"))
 
