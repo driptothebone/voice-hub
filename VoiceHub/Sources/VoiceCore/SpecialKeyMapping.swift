@@ -140,6 +140,10 @@ enum SpecialKeyProblem: Equatable {
     /// An existing mapping, not Voice Hub's, already sends the key to this
     /// F-key, and another macro uses that F-key.
     case sendsKeyInUse(MappingFunctionKey)
+    /// An existing mapping, not Voice Hub's, already sends the key to this
+    /// F-key, and a different mapping (another key, on any keyboard) sends
+    /// that F-key too, so that other key would fire the same macro (#19).
+    case sendsSharedKey(MappingFunctionKey)
     /// The key mapping could not be read or written.
     case unavailable
 }
@@ -170,6 +174,11 @@ struct SpecialKeyMappingPlan: Equatable {
     var ownedWhileWriting: [KeyMappingServiceID: [KeyMappingEntry]] = [:]
     /// The record to save once every service is written.
     var owned: [KeyMappingServiceID: [KeyMappingEntry]] = [:]
+    /// Keys no longer wanted whose Voice Hub entry is still on at least one
+    /// keyboard after `apply`, because that keyboard refused or ignored the
+    /// removal (#19). Their macOS function did not come back everywhere; the
+    /// record keeps naming the entry, so the next plan tries again.
+    var stillMapped: [SpecialKey] = []
 
     var needsWrite: Bool { !changes.isEmpty }
 }
@@ -196,8 +205,11 @@ enum SpecialKeyMapper {
     /// reused (the `hidutil` workaround), and keyboards without it get Voice
     /// Hub's entry to the same F-key; Voice Hub's own entry is kept while its
     /// F-key stays free; then the key's last F-key, if free; otherwise the
-    /// first free F-key in `searchOrder` is taken. Free means: no other macro uses it, and no foreign entry on any
-    /// keyboard sends to it or remaps it.
+    /// first free F-key in `searchOrder` is taken. Free means: no other macro
+    /// uses it, and no foreign entry on any keyboard sends to it or remaps it.
+    /// A foreign mapping is reused only when no other foreign entry, on any
+    /// keyboard, sends its F-key too (#19): that other key would fire the
+    /// same macro.
     static func plan(wanted: [SpecialKey], current: [KeyMappingServiceID: [KeyMappingEntry]],
                      owned: [KeyMappingServiceID: [KeyMappingEntry]], busyKeyCodes: Set<UInt32>,
                      lastKeys: [SpecialKey: MappingFunctionKey] = [:]) -> SpecialKeyMappingPlan {
@@ -244,6 +256,10 @@ enum SpecialKeyMapper {
             }
             if busy.contains(target) || taken.contains(target) {
                 plan.problems[key] = .sendsKeyInUse(target)
+            } else if allForeign.contains(where: { $0.src != key.hidUsage && $0.dst == target.hidUsage }) {
+                // Another key (say F19 on a second keyboard) also sends this
+                // F-key: reusing it would let that key fire this macro.
+                plan.problems[key] = .sendsSharedKey(target)
             } else {
                 plan.keys[key] = target
                 taken.insert(target)
@@ -361,7 +377,9 @@ protocol UserKeyMappingSystem: AnyObject {
     /// False when it failed.
     func write(service: KeyMappingServiceID, remove: [KeyMappingEntry], add: [KeyMappingEntry]) -> Bool
     /// Call `changed` (on the main queue) after a keyboard-like service
-    /// appears, so a keyboard plugged in or reconnected gets the entries.
+    /// appears or goes away: a keyboard plugged in or reconnected gets the
+    /// entries, and a shortcut that was off because of a keyboard that has
+    /// been unplugged comes back (#19).
     func watchServices(_ changed: @escaping () -> Void)
 }
 
@@ -398,11 +416,19 @@ final class SpecialKeyMappingController {
 
     /// Map `wanted` on every keyboard and drop Voice Hub's entries for every
     /// other key. A key whose entry did not land on every keyboard is off
-    /// (`.unavailable`).
+    /// (`.unavailable`); a key no longer wanted whose entry could not be
+    /// taken out of every keyboard is in `stillMapped` (#19).
     @discardableResult
     func apply(wanted: [SpecialKey], busyKeyCodes: Set<UInt32>,
                lastKeys: [SpecialKey: MappingFunctionKey] = [:]) -> SpecialKeyMappingPlan {
-        guard let current = system.readServices() else { return Self.unavailable(wanted) }
+        guard let current = system.readServices() else {
+            // Nothing could be read, so nothing was taken out: a key no longer
+            // wanted that the record names may still be mapped (#19).
+            var plan = Self.unavailable(wanted)
+            let recorded = Set(SpecialKeyMappingRecord.load(from: defaults, session: system.session).values.joined().map(\.src))
+            plan.stillMapped = SpecialKey.allCases.filter { recorded.contains($0.hidUsage) && !wanted.contains($0) }
+            return plan
+        }
         let owned = owned(present: current)
         var plan = SpecialKeyMapper.plan(wanted: wanted, current: current, owned: owned, busyKeyCodes: busyKeyCodes,
                                          lastKeys: lastKeys)
@@ -435,8 +461,18 @@ final class SpecialKeyMappingController {
         var record = plan.owned
         for service in failed { record[service] = plan.ownedWhileWriting[service] }
         save(record)
+        var stillMapped = Set<SpecialKey>()
         for service in failed {
             guard let change = plan.changes[service] else { continue }
+            // A key no longer wanted whose entry is still on this keyboard
+            // (or the mappings could not be read back): its macOS function
+            // did not come back here (#19). A keyboard that is gone took the
+            // entry with it.
+            for entry in change.remove where after.map({ $0[service]?.contains(entry) ?? false }) ?? true {
+                guard let key = SpecialKey.allCases.first(where: { $0.hidUsage == entry.src }),
+                      !wanted.contains(key) else { continue }
+                stillMapped.insert(key)
+            }
             for entry in change.add + change.remove {
                 guard let key = SpecialKey.allCases.first(where: { $0.hidUsage == entry.src }),
                       plan.keys[key] != nil else { continue }
@@ -444,6 +480,7 @@ final class SpecialKeyMappingController {
                 plan.problems[key] = .unavailable
             }
         }
+        plan.stillMapped = SpecialKey.allCases.filter(stillMapped.contains)
         return plan
     }
 
@@ -493,8 +530,18 @@ struct SpecialKeyMessage: Equatable {
         case .sendsKeyInUse(let target):
             return SpecialKeyMessage(format: "%@ already sends %@ on this Mac, and %@ uses that key.",
                                      args: [shown, target.name, usedBy ?? "another shortcut"])
+        case .sendsSharedKey(let target):
+            return SpecialKeyMessage(format: "%@ already sends %@ on this Mac, and another key mapping sends that key too.",
+                                     args: [shown, target.name])
         case .unavailable:
             return SpecialKeyMessage(format: "Voice Hub could not change the key mapping for %@.", args: [shown])
         }
+    }
+
+    /// A special key taken out of a slot whose mapping is still on a keyboard
+    /// that refused or ignored the removal (`stillMapped`, #19).
+    static func stillMapped(shown: String) -> SpecialKeyMessage {
+        SpecialKeyMessage(format: "%@ did not get its macOS function back on every keyboard: a keyboard kept Voice Hub's key mapping. Voice Hub tries again when a shortcut or keyboard changes, or when it opens.",
+                          args: [shown])
     }
 }

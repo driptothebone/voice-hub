@@ -464,3 +464,6 @@ linux/install.sh
 linux/systemd/voice-hub-server.service.in
 linux/tts-requirements.in
 requirements/linux.lock
+
+# T3 Code project icon (#25)
+t3.json

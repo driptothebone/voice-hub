@@ -330,6 +330,27 @@ final class SettingsRegistryTests: XCTestCase {
         XCTAssertEqual(set("shortcuts.read_selection.1", "mic").value, "mic", "free again once cleared")
     }
 
+    /// #19: a clear that a keyboard did not take is still a clear (the slot
+    /// is empty, `changed` is true), and the slot's `warning` says the key's
+    /// macOS function did not come back everywhere, until it does.
+    func testAClearThatAKeyboardKeptIsReportedOnTheSlot() throws {
+        XCTAssertEqual(try info("shortcuts.stop_speech.1")["warning"], .null, "nothing to report")
+        _ = set("shortcuts.stop_speech.1", "mic")
+        backend.specialKeyRemovalsKept = [.mic]
+        let cleared = set("shortcuts.stop_speech.1", "none")
+        XCTAssertEqual(cleared.value, .null)
+        XCTAssertEqual(cleared.changed, true)
+        XCTAssertNil(backend.macroBindings.shortcut(MacroSlot(.stopSpeech, 0)))
+        XCTAssertEqual(try info("shortcuts.stop_speech.1")["warning"],
+                       .string(SpecialKeyMessage.stillMapped(shown: "Mic key").english))
+        XCTAssertEqual(try info("shortcuts.stop_speech.2")["warning"], .null, "only on the slot it was cleared from")
+
+        // Assigned again elsewhere: wanted again, so nothing is left over.
+        backend.specialKeyRemovalsKept = []
+        _ = set("shortcuts.read_selection.1", "mic")
+        XCTAssertEqual(try info("shortcuts.stop_speech.1")["warning"], .null)
+    }
+
     /// Review 2, follow-up 1: the preview was fine but the write did not land
     /// on every keyboard. The command fails and the slot keeps its shortcut.
     func testASpecialKeyWhoseMappingDidNotLandIsRefusedAndTheSlotKeepsItsShortcut() throws {
@@ -733,12 +754,23 @@ final class FakeSettingsBackend: SettingsBackend {
     /// Special keys whose mapping the app would write without it landing.
     var specialKeyWritesFail: Set<SpecialKey> = []
 
+    /// Special keys whose removal a keyboard would keep (#19).
+    var specialKeyRemovalsKept: Set<SpecialKey> = []
+    var specialKeysLeftMapped: [SpecialKey: MacroSlot] = [:]
+
     func setMacroShortcut(_ shortcut: HotkeyConfig?, for slot: MacroSlot) -> SpecialKeyMessage? {
         calls.append("shortcut \(slot.action.rawValue)[\(slot.index)]")
         if let key = shortcut?.special, specialKeyWritesFail.contains(key) {
             return .problem(.unavailable, shown: key.titleKey, usedBy: nil)
         }
+        let before = macroBindings
         macroBindings.set(shortcut, for: slot)
+        let stillMapped = SpecialKey.allCases.filter {
+            specialKeyRemovalsKept.contains($0) && !macroBindings.specialKeys.contains($0)
+                && (before.specialKeys.contains($0) || specialKeysLeftMapped[$0] != nil)
+        }
+        specialKeysLeftMapped = macroBindings.specialKeysLeftMapped(specialKeysLeftMapped, before: before,
+                                                                    stillMapped: stillMapped)
         return nil
     }
 

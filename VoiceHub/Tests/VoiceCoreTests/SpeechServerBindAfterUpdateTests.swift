@@ -39,8 +39,12 @@ final class SpeechServerBindAfterUpdateTests: XCTestCase {
         SpeechServer(id: "entry-1", name: "", reportedName: "speech-box", host: tailscale)
     }
 
+    /// Preferences only in memory (`TestDefaults`, #21): these tests are
+    /// about binding, not about persistence, so a write the preferences
+    /// daemon drops, or a flush it fails, on a loaded machine can't change
+    /// their result. A scripted refusal (`refuseList`) still refuses.
     func app(keys: Bool = true) throws -> PathTestApp {
-        let app = try PathTestApp(network: network, servers: [Self.migrated()])
+        let app = try PathTestApp(network: network, servers: [Self.migrated()], storage: .memory)
         if keys { try app.keys.saveKey(PathTestApp.key, server: "entry-1") }
         apps.append(app)
         return app
@@ -370,7 +374,30 @@ final class SpeechServerBindAfterUpdateTests: XCTestCase {
     }
 
     func testAfterAFailedServerInfoANewHealthIDIsSeenTheNextMinuteAndBoundWhenConfirmed() throws {
+        try assertANewHealthIDIsBoundTheNextMinute()
+    }
+
+    /// #21: under load in CI the binding was not there within the wait,
+    /// as when the preferences daemon doesn't keep the list the bind just
+    /// wrote (its read-back fails, the commit is undone, and the next try is
+    /// a minute away). The test's preferences live only in memory, so a
+    /// daemon that loses that list can't change the result.
+    func testANewHealthIDIsBoundTheNextMinuteWhateverThePreferencesDaemonKeeps() throws {
+        try assertANewHealthIDIsBoundTheNextMinute(daemonLosesTheBinding: true)
+    }
+
+    /// `daemonLosesTheBinding`: right after the next minute's round writes
+    /// the binding, the platform's preferences for this suite (another
+    /// object over the same name, not the app's) lose the list again, before
+    /// the write is read back and checked.
+    private func assertANewHealthIDIsBoundTheNextMinute(daemonLosesTheBinding: Bool = false) throws {
         let (hub, app) = try usedOlderServer()
+        let platform = ThrowawayDefaults.open(app.suite)
+        let drop = DropOnce()
+        app.defaults.onListRead = { [weak defaults = app.defaults] in
+            guard let defaults, drop.fires(listWrites: defaults.listWrites) else { return }
+            platform.removeObject(forKey: SpeechServerSettingsStore.serversKey)
+        }
         hub.id = Self.serverX
         hub.info = .unavailable // the server is restarting: 503
         app.paths.maintenance()
@@ -378,9 +405,13 @@ final class SpeechServerBindAfterUpdateTests: XCTestCase {
         XCTAssertNil(app.saved?.serverID)
         hub.id = Self.serverZ // the server now reports another id, and /server/info confirms it
         hub.info = .same
+        if daemonLosesTheBinding { drop.arm(afterListWrites: app.defaults.listWrites) }
         nextMinuteBinds(app)
         XCTAssertEqual(app.saved?.serverID, Self.serverZ, "the id /health and /server/info both name now")
         XCTAssertEqual(app.keys.keys, ["entry-1": PathTestApp.key], "no key changed or added")
+        XCTAssertEqual(drop.fired, daemonLosesTheBinding, "the binding's write was read back")
+        XCTAssertNil(platform.object(forKey: SpeechServerSettingsStore.serversKey),
+                     "nothing of this test goes through the preferences daemon")
     }
 
     func testAfterAFailedServerInfoANewHealthIDThatIsNotConfirmedBindsNothing() throws {
@@ -496,7 +527,7 @@ final class SpeechServerBindAfterUpdateTests: XCTestCase {
         let twin = SpeechServer(id: "twin", name: "", reportedName: "speech-box", addresses: [
             ServerAddressRecord(host: "198.51.100.20", network: .lan, source: .server),
         ], serverID: Self.serverX, keyName: "my-macbook")
-        let app = try PathTestApp(network: network, servers: [Self.migrated(), twin])
+        let app = try PathTestApp(network: network, servers: [Self.migrated(), twin], storage: .memory)
         apps.append(app)
         try app.keys.saveKey(PathTestApp.key, server: "entry-1")
         XCTAssertNotNil(try app.transcribe().doneValue)
