@@ -265,12 +265,25 @@ enum SpecialKeyMapper {
                 taken.insert(target)
             }
         }
-        // Pass 2: keep Voice Hub's own F-key while it is still free, or else
-        // the key's last F-key (after a restart there is no entry left).
-        var rest: [SpecialKey] = []
+        // Pass 2: keep Voice Hub's own F-key while it is still free. Every
+        // key that has one keeps it before any key falls back on its last
+        // F-key, so a key just picked (its last F-key is only the first one
+        // tried) never takes the F-key of a key that is working.
+        var withoutOwn: [SpecialKey] = []
         for key in needsKey {
-            let own = allOurs.filter { $0.src == key.hidUsage }.compactMap { MappingFunctionKey(hidUsage: $0.dst) }
-            if let target = (own + [lastKeys[key]].compactMap { $0 }).first(where: isFree) {
+            if let target = allOurs.filter({ $0.src == key.hidUsage })
+                .compactMap({ MappingFunctionKey(hidUsage: $0.dst) }).first(where: isFree) {
+                plan.keys[key] = target
+                taken.insert(target)
+            } else {
+                withoutOwn.append(key)
+            }
+        }
+        // Pass 2b: the key's last F-key, while it is free (after a restart
+        // there is no entry left, and the key keeps the F-key it had).
+        var rest: [SpecialKey] = []
+        for key in withoutOwn {
+            if let target = lastKeys[key], isFree(target) {
                 plan.keys[key] = target
                 taken.insert(target)
             } else {
@@ -372,6 +385,13 @@ protocol UserKeyMappingSystem: AnyObject {
     /// Every keyboard-like service with every readable entry of its mapping
     /// (empty when it has none), or nil when any of them cannot be read.
     func readServices() -> [KeyMappingServiceID: [KeyMappingEntry]]?
+    /// The whole-Mac mapping (`hidutil property --set` without `--matching`,
+    /// say from a login item): every readable entry, empty when there is none
+    /// or it cannot be read. Voice Hub never writes it (it writes each
+    /// keyboard's own list), so an entry found here is someone else's, even
+    /// when it is identical to one Voice Hub added: that write replaced
+    /// Voice Hub's entry with its own.
+    func readSystemWide() -> [KeyMappingEntry]
     /// Re-read one service's mapping, take out `remove`, append `add` (see
     /// `SpecialKeyMapper.merge`) and write it back to that service only.
     /// False when it failed.
@@ -396,9 +416,19 @@ final class SpecialKeyMappingController {
     }
 
     /// Voice Hub's record for the services present now (a service that is
-    /// gone took its mapping with it).
+    /// gone took its mapping with it), less every entry the whole-Mac mapping
+    /// holds: a whole-Mac write made after Voice Hub's (a login item running
+    /// the `hidutil` workaround) put its own identical entry in place of ours,
+    /// and clearing or quitting must not take it away.
     private func owned(present current: [KeyMappingServiceID: [KeyMappingEntry]]) -> [KeyMappingServiceID: [KeyMappingEntry]] {
-        SpecialKeyMappingRecord.load(from: defaults, session: system.session).filter { current[$0.key] != nil }
+        let systemWide = Set(system.readSystemWide())
+        var out: [KeyMappingServiceID: [KeyMappingEntry]] = [:]
+        for (service, entries) in SpecialKeyMappingRecord.load(from: defaults, session: system.session)
+        where current[service] != nil {
+            let ours = entries.filter { !systemWide.contains($0) }
+            if !ours.isEmpty { out[service] = ours }
+        }
+        return out
     }
 
     private func save(_ owned: [KeyMappingServiceID: [KeyMappingEntry]]) {

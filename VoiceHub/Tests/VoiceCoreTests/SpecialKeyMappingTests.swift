@@ -46,6 +46,9 @@ final class SpecialKeyMappingTests: XCTestCase {
         var beforeWrite: (() -> Void)?
         var session = SpecialKeyMappingTests.session
         var watching: (() -> Void)?
+        /// The whole-Mac mapping (`hidutil property --set` without
+        /// `--matching`). Voice Hub never writes it.
+        var systemWide: [KeyMappingEntry] = []
 
         init(_ items: [Item] = []) { services = [SpecialKeyMappingTests.keyboard: items] }
         init(services: [KeyMappingServiceID: [Item]]) { self.services = services }
@@ -81,6 +84,22 @@ final class SpecialKeyMappingTests: XCTestCase {
             services[service] = SpecialKeyMapper.merge(items, remove: remove, add: add,
                                                        entry: { $0.entry }, make: { .entry($0) })
             return true
+        }
+
+        func readSystemWide() -> [KeyMappingEntry] { systemWide }
+
+        /// A whole-Mac write, as `hidutil property --set` without
+        /// `--matching` makes it: every keyboard's list is replaced.
+        func setSystemWide(_ entries: [KeyMappingEntry]) {
+            systemWide = entries
+            for service in services.keys { services[service] = entries.map { .entry($0) } }
+        }
+
+        /// A restart: macOS clears every mapping and the boot session changes.
+        func restart(_ session: String) {
+            self.session = session
+            systemWide = []
+            for service in services.keys { services[service] = [] }
         }
 
         func watchServices(_ changed: @escaping () -> Void) { watching = changed }
@@ -536,36 +555,95 @@ final class SpecialKeyMappingTests: XCTestCase {
     /// the login item's later write would send the key to F18 while Voice
     /// Hub listened on F20, and nothing would notice.
     func testAfterARestartTheKeyKeepsItsFKeyWhicheverStartsFirst() {
-        let loginItem: [Item] = [.entry(entry(mic, .f18)), .entry(entry(dnd, .f19))]
-        let system = FakeKeyMapping(loginItem)
+        let loginItem = [entry(mic, .f18), entry(dnd, .f19)]
+        let system = FakeKeyMapping(services: [Self.keyboard: [], Self.external: []])
+        system.setSystemWide(loginItem)
         let chosen = controller(system).apply(wanted: [mic], busyKeyCodes: [])
         XCTAssertEqual(chosen.keys, [mic: .f18], "the workaround's F18 is reused")
         let saved = [mic: MappingFunctionKey.f18]   // the shortcut's saved F-key
 
         // Restart, Voice Hub first: the mapping is empty.
-        system.session = "boot-2"
-        system.items = []
+        system.restart("boot-2")
         let first = controller(system).apply(wanted: [mic], busyKeyCodes: [], lastKeys: saved)
         XCTAssertEqual(first.keys, [mic: .f18], "the same F-key as before the restart, not F20")
         XCTAssertEqual(system.entries, [entry(mic, .f18)])
         // Then the login item rewrites the whole Mac's mapping.
-        system.items = loginItem
+        system.setSystemWide(loginItem)
         let afterLoginItem = controller(system).apply(wanted: [mic], busyKeyCodes: [], lastKeys: saved)
         XCTAssertEqual(afterLoginItem.keys, [mic: .f18], "the key still sends the F-key Voice Hub registered")
-        XCTAssertEqual(system.writes, 1, "nothing to change")
 
         // Restart, login item first: its F18 is reused, as before.
-        system.session = "boot-3"
-        system.items = loginItem
+        system.restart("boot-3")
+        system.setSystemWide(loginItem)
         XCTAssertEqual(controller(system).apply(wanted: [mic], busyKeyCodes: [], lastKeys: saved).keys, [mic: .f18])
 
-        // The login item removed, then a restart: Voice Hub alone, still F18.
-        system.session = "boot-4"
-        system.items = []
+        // The login item removed, then a restart: Voice Hub alone, still F18,
+        // and quitting takes its own entry out.
+        system.restart("boot-4")
         XCTAssertEqual(controller(system).apply(wanted: [mic], busyKeyCodes: [], lastKeys: saved).keys, [mic: .f18])
         XCTAssertEqual(system.entries, [entry(mic, .f18)])
+        XCTAssertEqual(system.entries(Self.external), [entry(mic, .f18)])
         XCTAssertTrue(controller(system).removeAll(), "quit")
         XCTAssertEqual(system.entries, [])
+        XCTAssertEqual(system.entries(Self.external), [])
+    }
+
+    /// Review of #15: Voice Hub starts first after a restart and adds Mic →
+    /// F18 on every keyboard; the login item then writes the same entry for
+    /// the whole Mac. That entry is the login item's now: clearing the slot
+    /// or quitting Voice Hub must leave it, on every keyboard, in both orders.
+    func testClearingOrQuittingLeavesTheLoginItemsRemapWhicheverStartsFirst() {
+        let loginItem = [entry(mic, .f18), entry(dnd, .f19)]
+        let saved = [mic: MappingFunctionKey.f18]
+        let voiceHubFirst: (FakeKeyMapping) -> Void = { system in
+            XCTAssertEqual(self.controller(system).apply(wanted: [self.mic], busyKeyCodes: [], lastKeys: saved).keys,
+                           [self.mic: .f18])
+            system.setSystemWide(loginItem)
+            XCTAssertEqual(self.controller(system).apply(wanted: [self.mic], busyKeyCodes: [], lastKeys: saved).keys,
+                           [self.mic: .f18])
+        }
+        let loginItemFirst: (FakeKeyMapping) -> Void = { system in
+            system.setSystemWide(loginItem)
+            XCTAssertEqual(self.controller(system).apply(wanted: [self.mic], busyKeyCodes: [], lastKeys: saved).keys,
+                           [self.mic: .f18])
+        }
+        for (order, start) in [("Voice Hub first", voiceHubFirst), ("login item first", loginItemFirst)] {
+            for ending in ["clear", "quit"] {
+                defaults.removeObject(forKey: SpecialKeyMappingRecord.defaultsKey)
+                let system = FakeKeyMapping(services: [Self.keyboard: [], Self.external: []])
+                start(system)
+                let writes = system.writes
+                if ending == "clear" {
+                    let cleared = controller(system).apply(wanted: [], busyKeyCodes: [])
+                    XCTAssertEqual(cleared.stillMapped, [], "\(order), \(ending): nothing of Voice Hub's is left")
+                } else {
+                    XCTAssertTrue(controller(system).removeAll(), "\(order), \(ending)")
+                }
+                XCTAssertEqual(system.entries, loginItem, "\(order), \(ending): the login item's remap stays")
+                XCTAssertEqual(system.entries(Self.external), loginItem, "\(order), \(ending): on every keyboard")
+                XCTAssertEqual(system.writes, writes, "\(order), \(ending): nothing written")
+                XCTAssertEqual(records, [:], "\(order), \(ending): Voice Hub owns nothing")
+            }
+        }
+    }
+
+    /// Review of #15, follow-up: a key just picked carries the first F-key
+    /// tried (F20) as its last F-key. It must not take F20 from a key that
+    /// is working on it; with no free F-key left, the new key is refused.
+    func testAKeyJustPickedNeverTakesTheFKeyOfAWorkingKey() {
+        let system = FakeKeyMapping()
+        XCTAssertEqual(controller(system).apply(wanted: [mic], busyKeyCodes: []).keys, [mic: .f20])
+        // Do Not Disturb picked in an earlier slot: it comes first in Settings order.
+        let placeholder = MappingFunctionKey.searchOrder[0]
+        let both = controller(system).preview(wanted: [dnd, mic], busyKeyCodes: [],
+                                              lastKeys: [dnd: placeholder, mic: .f20])
+        XCTAssertEqual(both.keys, [mic: .f20, dnd: .f19], "the Mic key keeps F20")
+        let othersBusy = Set(MappingFunctionKey.allCases.filter { $0 != .f20 }.map(\.carbonKeyCode))
+        let full = controller(system).apply(wanted: [dnd, mic], busyKeyCodes: othersBusy,
+                                            lastKeys: [dnd: placeholder, mic: .f20])
+        XCTAssertEqual(full.keys, [mic: .f20], "the working key keeps working")
+        XCTAssertEqual(full.problems, [dnd: .noFreeKey], "the new key is refused")
+        XCTAssertEqual(system.entries, [entry(mic, .f20)])
     }
 
     /// The saved F-key is only a preference: taken by another macro, by a
