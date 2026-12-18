@@ -6,16 +6,17 @@ import VoiceHubControl
 /// the saved form, damaged entries, and the learn, merge and dedupe rules.
 final class SpeechServerAddressRulesTests: XCTestCase {
     private var suiteName = ""
-    private var defaults: UserDefaults!
+    private var defaults: TestDefaults!
 
     override func setUp() {
         super.setUp()
-        let throwaway = ThrowawayDefaults.make("SpeechServerAddressRulesTests")
+        let throwaway = ThrowawayDefaults.make("SpeechServerAddressRulesTests") { TestDefaults(suite: $0, storage: .memory) }
         suiteName = throwaway.suite
         defaults = throwaway.defaults
     }
 
     override func tearDown() {
+        assertNothingReachedThePlatform(defaults)
         defaults = nil
         ThrowawayDefaults.remove(suiteName)
         super.tearDown()

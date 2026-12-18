@@ -46,8 +46,8 @@ final class SpeechServerKeyNameEditTests: XCTestCase {
     }
 
     func testAnEditWithANewKeyForgetsTheOldKeysNameInTheSameWrite() throws {
-        let (defaults, suite) = ThrowawayDefaults.make("SpeechServerKeyNameEditTests")
-        defer { ThrowawayDefaults.remove(suite) }
+        let (defaults, suite) = ThrowawayDefaults.make("SpeechServerKeyNameEditTests") { TestDefaults(suite: $0, storage: .memory) }
+        defer { assertNothingReachedThePlatform(defaults); ThrowawayDefaults.remove(suite) }
         let store = SpeechServerSettingsStore(defaults: defaults, notifications: NotificationCenter())
         try store.save(SpeechServerSettings(location: .servers, servers: [bound("a-1", keyName: "desktop-old")]))
         let keys = MemoryServerKeyStore(keys: ["a-1": "vhk_saved001_savedKeyOfAnEntryForTestsOnly012345"])

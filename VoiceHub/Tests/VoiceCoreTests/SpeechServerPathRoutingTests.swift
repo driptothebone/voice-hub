@@ -24,6 +24,7 @@ final class SpeechServerPathRoutingTests: XCTestCase {
 
     override func tearDown() {
         apps.forEach { $0.settle() }
+        apps.forEach { assertNothingReachedThePlatform($0.defaults) }
         apps.forEach { $0.close() }
         apps = []
         network.stop()

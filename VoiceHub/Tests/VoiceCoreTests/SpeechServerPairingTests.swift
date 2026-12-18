@@ -21,6 +21,7 @@ final class SpeechServerPairingTests: XCTestCase {
     }
 
     override func tearDown() {
+        assertNothingReachedThePlatform(bench?.defaults)
         bench?.close()
         network?.stop()
     }
@@ -89,7 +90,7 @@ final class SpeechServerPairingTests: XCTestCase {
         let alone = try PathTestNetwork()
         alone.place(other, at: lan)
         let lonely = try PairBench(network: alone, servers: [])
-        defer { lonely.close() }
+        defer { assertNothingReachedThePlatform(lonely.defaults); lonely.close() }
         XCTAssertEqual(lonely.connect.pair(link([lan]), code: code), .refused(.otherDevice))
         XCTAssertEqual(other.log, ["GET /health", "GET /health"])
         XCTAssertNil(lonely.saved)
@@ -536,10 +537,11 @@ final class PairBench {
     let keys: MemoryServerKeyStore
     let network: PathTestNetwork
 
-    /// `storage`: `.memory` for a test that isn't about persistence and must
-    /// not depend on the preferences daemon (`TestDefaults`, #16).
+    /// `storage`: `.memory` (the default) for a test that isn't about
+    /// persistence and must not depend on the preferences daemon
+    /// (`TestDefaults`, #16, #21, #29); `.platform` for one that is.
     init(network: PathTestNetwork, servers: [SpeechServer], keys: [String: String] = [:],
-         storage: TestDefaults.Storage = .platform) throws {
+         storage: TestDefaults.Storage = .memory) throws {
         self.network = network
         self.keys = MemoryServerKeyStore(keys: keys)
         defaults = ThrowawayDefaults.open(suite) { RefusingDefaults(suite: $0, storage: storage) }

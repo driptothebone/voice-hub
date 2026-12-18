@@ -78,6 +78,7 @@ final class SpeechServerPairingSafetyTests: XCTestCase {
     }
 
     override func tearDown() {
+        assertNothingReachedThePlatform(bench?.defaults)
         bench?.close()
         network?.stop()
     }
@@ -95,7 +96,7 @@ final class SpeechServerPairingSafetyTests: XCTestCase {
     }
 
     private func start(_ servers: [SpeechServer] = [], keys: [String: String] = [:],
-                       storage: TestDefaults.Storage = .platform) throws -> PairBench {
+                       storage: TestDefaults.Storage = .memory) throws -> PairBench {
         bench = try PairBench(network: network, servers: servers, keys: keys, storage: storage)
         return bench
     }

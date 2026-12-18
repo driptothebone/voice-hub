@@ -8,7 +8,7 @@ final class SpeechServersModelTests: XCTestCase {
     private let key = "vhk_test0054_fakeSecretForTestsOnly0123456789"
     private let otherKey = "vhk_other080_secondServersSecret987654321"
     private var suiteName = ""
-    private var defaults: UserDefaults!
+    private var defaults: TestDefaults!
     private var keys: MemoryServerKeyStore!
     /// The answering service per address; `fallback` for any other.
     private var services: [String: ScriptedServerService] = [:]
@@ -19,7 +19,7 @@ final class SpeechServersModelTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        let throwaway = ThrowawayDefaults.make("SpeechServersModelTests")
+        let throwaway = ThrowawayDefaults.make("SpeechServersModelTests") { TestDefaults(suite: $0, storage: .memory) }
         suiteName = throwaway.suite
         defaults = throwaway.defaults
         keys = MemoryServerKeyStore()
@@ -32,6 +32,7 @@ final class SpeechServersModelTests: XCTestCase {
     override func tearDown() {
         fallback.release()
         services.values.forEach { $0.release() }
+        assertNothingReachedThePlatform(defaults)
         defaults = nil
         ThrowawayDefaults.remove(suiteName)
         super.tearDown()
@@ -362,8 +363,10 @@ final class SpeechServersModelTests: XCTestCase {
     }
 
     func testAServerIsNotRemovedWhenTheListCantBeSaved() throws {
-        let (refusing, refusingSuite) = ThrowawayDefaults.make("SpeechServersModelTests.refusing") { RefusingDefaults(suite: $0) }
-        defer { ThrowawayDefaults.remove(refusingSuite) }
+        let (refusing, refusingSuite) = ThrowawayDefaults.make("SpeechServersModelTests.refusing") {
+            RefusingDefaults(suite: $0, storage: .memory)
+        }
+        defer { assertNothingReachedThePlatform(refusing); ThrowawayDefaults.remove(refusingSuite) }
         let store = SpeechServerSettingsStore(defaults: refusing)
         try store.save(SpeechServerSettings(location: .servers, servers: [try saved("a", host: "100.64.0.1", key: key)]))
         let model = SpeechServersModel(store: store, keyStore: keys, makeService: { [unowned self] _, _ in fallback },
