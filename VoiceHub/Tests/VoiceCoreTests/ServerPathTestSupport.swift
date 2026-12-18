@@ -216,12 +216,17 @@ final class PathTestNetwork {
 /// flush. Like every `Suite`, it drops writes once `ThrowawayDefaults.remove`
 /// took its suite away. Tests of saving, flushing and relaunching keep
 /// `.platform`.
+///
+/// Every speech-server test class that isn't about persistence uses
+/// `.memory` (#16, #21, #29) and checks in `tearDown` that nothing it wrote
+/// reached the platform's preferences (`assertNothingReachedThePlatform`).
 class TestDefaults: ThrowawayDefaults.Suite {
     enum Storage { case platform, memory }
 
     let storage: Storage
     private let lock = NSLock()
     private var values: [String: Any] = [:]
+    private var written: Set<String> = []
 
     init(suite: String, storage: Storage = .platform) {
         self.storage = storage
@@ -230,6 +235,11 @@ class TestDefaults: ThrowawayDefaults.Suite {
 
     private var isMemory: Bool { storage == .memory }
 
+    /// Every key set or removed through this object, in either storage.
+    var writtenKeys: [String] { lock.lock(); defer { lock.unlock() }; return written.sorted() }
+
+    private func wrote(_ key: String) { lock.lock(); written.insert(key); lock.unlock() }
+
     override func object(forKey defaultName: String) -> Any? {
         guard isMemory else { return super.object(forKey: defaultName) }
         lock.lock(); defer { lock.unlock() }
@@ -237,6 +247,7 @@ class TestDefaults: ThrowawayDefaults.Suite {
     }
 
     override func set(_ value: Any?, forKey defaultName: String) {
+        wrote(defaultName)
         guard isMemory else { return super.set(value, forKey: defaultName) }
         guard !ThrowawayDefaults.isRemoved(throwawaySuite) else { return }
         lock.lock(); defer { lock.unlock() }
@@ -244,26 +255,32 @@ class TestDefaults: ThrowawayDefaults.Suite {
     }
 
     override func set(_ value: Int, forKey defaultName: String) {
+        wrote(defaultName)
         isMemory ? set(value as Any?, forKey: defaultName) : super.set(value, forKey: defaultName)
     }
 
     override func set(_ value: Float, forKey defaultName: String) {
+        wrote(defaultName)
         isMemory ? set(value as Any?, forKey: defaultName) : super.set(value, forKey: defaultName)
     }
 
     override func set(_ value: Double, forKey defaultName: String) {
+        wrote(defaultName)
         isMemory ? set(value as Any?, forKey: defaultName) : super.set(value, forKey: defaultName)
     }
 
     override func set(_ value: Bool, forKey defaultName: String) {
+        wrote(defaultName)
         isMemory ? set(value as Any?, forKey: defaultName) : super.set(value, forKey: defaultName)
     }
 
     override func set(_ url: URL?, forKey defaultName: String) {
+        wrote(defaultName)
         isMemory ? set(url as Any?, forKey: defaultName) : super.set(url, forKey: defaultName)
     }
 
     override func removeObject(forKey defaultName: String) {
+        wrote(defaultName)
         isMemory ? set(nil as Any?, forKey: defaultName) : super.removeObject(forKey: defaultName)
     }
 
@@ -285,6 +302,14 @@ class TestDefaults: ThrowawayDefaults.Suite {
 
     override func dictionaryRepresentation() -> [String: Any] {
         guard isMemory else { return super.dictionaryRepresentation() }
+        lock.lock(); defer { lock.unlock() }
+        return values
+    }
+
+    /// In memory, this suite's own domain is what was written here, so a
+    /// test of what reaches the preferences still reads it (#29).
+    override func persistentDomain(forName domainName: String) -> [String: Any]? {
+        guard isMemory, domainName == throwawaySuite else { return super.persistentDomain(forName: domainName) }
         lock.lock(); defer { lock.unlock() }
         return values
     }
@@ -341,6 +366,20 @@ final class DropOnce {
     var fired: Bool { lock.lock(); defer { lock.unlock() }; return done }
 }
 
+extension XCTestCase {
+    /// Nothing written through `defaults` is in the platform's preferences
+    /// for its suite, read through another object over the same name (#29):
+    /// the test's preferences lived only in memory. Call it in `tearDown`,
+    /// before the suite is removed (a removed suite is not checked).
+    func assertNothingReachedThePlatform(_ defaults: TestDefaults?, file: StaticString = #filePath, line: UInt = #line) {
+        guard let defaults, !ThrowawayDefaults.isRemoved(defaults.throwawaySuite) else { return }
+        let platform = ThrowawayDefaults.open(defaults.throwawaySuite)
+        for key in defaults.writtenKeys where platform.object(forKey: key) != nil {
+            XCTFail("\(key) went through the platform's preferences", file: file, line: line)
+        }
+    }
+}
+
 /// One store, keys and router over a `PathTestNetwork`.
 final class PathTestApp {
     static let key = "vhk_test0001_fakeSecretForTestsOnly0123456789"
@@ -356,10 +395,11 @@ final class PathTestApp {
     let clock = ServerTestClock()
 
     /// - `withPaths` false: the router of #85 (one saved address per entry).
-    /// - `storage`: `.memory` for a test that isn't about persistence and
-    ///   must not depend on the preferences daemon (`TestDefaults`, #16, #21).
+    /// - `storage`: `.memory` (the default) for a test that isn't about
+    ///   persistence and must not depend on the preferences daemon
+    ///   (`TestDefaults`, #16, #21, #29); `.platform` for one that is.
     init(network: PathTestNetwork, servers: [SpeechServer], location: SpeechEngineLocation = .servers,
-         withPaths: Bool = true, storage: TestDefaults.Storage = .platform) throws {
+         withPaths: Bool = true, storage: TestDefaults.Storage = .memory) throws {
         self.network = network
         defaults = ThrowawayDefaults.open(suite) { RefusingDefaults(suite: $0, storage: storage) }
         store = SpeechServerSettingsStore(defaults: defaults, notifications: NotificationCenter())

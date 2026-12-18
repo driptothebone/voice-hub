@@ -9,16 +9,17 @@ import Glibc
 /// The saved speech server list, each server's own key, and the key format.
 final class SpeechServerSettingsTests: XCTestCase {
     private var suiteName = ""
-    private var defaults: UserDefaults!
+    private var defaults: TestDefaults!
 
     override func setUp() {
         super.setUp()
-        let throwaway = ThrowawayDefaults.make("SpeechServerSettingsTests")
+        let throwaway = ThrowawayDefaults.make("SpeechServerSettingsTests") { TestDefaults(suite: $0, storage: .memory) }
         suiteName = throwaway.suite
         defaults = throwaway.defaults
     }
 
     override func tearDown() {
+        assertNothingReachedThePlatform(defaults)
         defaults = nil
         ThrowawayDefaults.remove(suiteName)
         super.tearDown()

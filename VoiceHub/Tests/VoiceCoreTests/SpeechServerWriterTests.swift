@@ -38,7 +38,7 @@ private final class ScheduledKeyStore: ServerKeyStore {
 /// One serial queue, write-new / switch / delete-old, no undo.
 final class SpeechServerWriterTests: XCTestCase {
     private var suiteName = ""
-    private var defaults: UserDefaults!
+    private var defaults: TestDefaults!
     private var memory: MemoryServerKeyStore!
     private var keys: ScheduledKeyStore!
     private var store: SpeechServerSettingsStore!
@@ -52,7 +52,7 @@ final class SpeechServerWriterTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        let throwaway = ThrowawayDefaults.make("SpeechServerWriterTests")
+        let throwaway = ThrowawayDefaults.make("SpeechServerWriterTests") { TestDefaults(suite: $0, storage: .memory) }
         suiteName = throwaway.suite
         defaults = throwaway.defaults
         memory = MemoryServerKeyStore(keys: ["a": oldKey])
@@ -75,6 +75,7 @@ final class SpeechServerWriterTests: XCTestCase {
         owner.log = { _ in }
         owner = nil
         store = nil
+        assertNothingReachedThePlatform(defaults)
         defaults = nil
         ThrowawayDefaults.remove(suiteName)
         super.tearDown()
@@ -194,8 +195,8 @@ final class SpeechServerWriterTests: XCTestCase {
     /// operation. Timeout-guarded.
     func testABackgroundRemoveAndAMainThreadEditWithASynchronousMainObserverFinish() throws {
         let center = NotificationCenter()
-        let (observedDefaults, suite) = ThrowawayDefaults.make("SpeechServerWriterTests.observed")
-        defer { ThrowawayDefaults.remove(suite) }
+        let (observedDefaults, suite) = ThrowawayDefaults.make("SpeechServerWriterTests.observed") { TestDefaults(suite: $0, storage: .memory) }
+        defer { assertNothingReachedThePlatform(observedDefaults); ThrowawayDefaults.remove(suite) }
         let observedStore = SpeechServerSettingsStore(defaults: observedDefaults, notifications: center)
         try observedStore.save(SpeechServerSettings(location: .servers, servers: (0..<8).map {
             SpeechServer(id: "s\($0)", host: "100.64.0.\($0 + 1)")

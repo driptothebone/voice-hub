@@ -81,7 +81,7 @@ final class SpeechServerScreensTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        let throwaway = ThrowawayDefaults.make("SpeechServerScreensTests") { RefusingDefaults(suite: $0) }
+        let throwaway = ThrowawayDefaults.make("SpeechServerScreensTests") { RefusingDefaults(suite: $0, storage: .memory) }
         suite = throwaway.suite
         defaults = throwaway.defaults
         store = SpeechServerSettingsStore(defaults: defaults, notifications: NotificationCenter())
@@ -89,6 +89,7 @@ final class SpeechServerScreensTests: XCTestCase {
 
     override func tearDown() {
         store = nil
+        assertNothingReachedThePlatform(defaults)
         defaults = nil
         ThrowawayDefaults.remove(suite)
         super.tearDown()
