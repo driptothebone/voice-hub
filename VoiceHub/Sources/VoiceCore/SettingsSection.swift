@@ -439,7 +439,7 @@ struct SettingsSection: View {
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Shortcuts work in any app. Click a slot, then press the keys. Mouse buttons that send key presses work too.")
-                Text("For the Mic, Do Not Disturb or Spotlight key, click a slot, then choose the key under Special key. While such a key is assigned, its macOS function does not work. It works again when you clear the shortcut or quit Voice Hub.")
+                Text("For the Mic, Do Not Disturb or Spotlight key, click a slot, then press the key (or choose it under Special key). While such a key is assigned, its macOS function does not work. It works again when you clear the shortcut or quit Voice Hub.")
             }
         }
     }

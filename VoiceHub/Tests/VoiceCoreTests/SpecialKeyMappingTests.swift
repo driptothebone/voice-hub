@@ -46,9 +46,6 @@ final class SpecialKeyMappingTests: XCTestCase {
         var beforeWrite: (() -> Void)?
         var session = SpecialKeyMappingTests.session
         var watching: (() -> Void)?
-        /// The whole-Mac mapping (`hidutil property --set` without
-        /// `--matching`). Voice Hub never writes it.
-        var systemWide: [KeyMappingEntry] = []
 
         init(_ items: [Item] = []) { services = [SpecialKeyMappingTests.keyboard: items] }
         init(services: [KeyMappingServiceID: [Item]]) { self.services = services }
@@ -86,31 +83,14 @@ final class SpecialKeyMappingTests: XCTestCase {
             return true
         }
 
-        func readSystemWide() -> [KeyMappingEntry] { systemWide }
-
-        /// A whole-Mac write, as `hidutil property --set` without
-        /// `--matching` makes it: every keyboard's list is replaced.
-        func setSystemWide(_ entries: [KeyMappingEntry]) {
-            systemWide = entries
-            for service in services.keys { services[service] = entries.map { .entry($0) } }
-        }
-
-        /// A restart: macOS clears every mapping and the boot session changes.
-        func restart(_ session: String) {
-            self.session = session
-            systemWide = []
-            for service in services.keys { services[service] = [] }
-        }
-
         func watchServices(_ changed: @escaping () -> Void) { watching = changed }
     }
 
     /// The planner on the first keyboard alone.
     private func plan(wanted: [SpecialKey], current: [KeyMappingEntry], owned: [KeyMappingEntry],
-                      busyKeyCodes: Set<UInt32>, lastKeys: [SpecialKey: MappingFunctionKey] = [:]) -> SpecialKeyMappingPlan {
+                      busyKeyCodes: Set<UInt32>) -> SpecialKeyMappingPlan {
         SpecialKeyMapper.plan(wanted: wanted, current: [Self.keyboard: current],
-                              owned: owned.isEmpty ? [:] : [Self.keyboard: owned], busyKeyCodes: busyKeyCodes,
-                              lastKeys: lastKeys)
+                              owned: owned.isEmpty ? [:] : [Self.keyboard: owned], busyKeyCodes: busyKeyCodes)
     }
 
     private var defaults: UserDefaults!
@@ -548,122 +528,6 @@ final class SpecialKeyMappingTests: XCTestCase {
         XCTAssertEqual(system.entries, [entry(mic, .f20)], "someone else's entry with the same ID after a restart")
     }
 
-    /// The owner's MacBook: Mic key chosen while a login item re-applies the
-    /// workaround (Mic → F18, Do Not Disturb → F19) for the whole Mac at every
-    /// login. After a restart the login item and Voice Hub start in either
-    /// order. The key must stay on F18 both ways: with a fresh F-key (F20),
-    /// the login item's later write would send the key to F18 while Voice
-    /// Hub listened on F20, and nothing would notice.
-    func testAfterARestartTheKeyKeepsItsFKeyWhicheverStartsFirst() {
-        let loginItem = [entry(mic, .f18), entry(dnd, .f19)]
-        let system = FakeKeyMapping(services: [Self.keyboard: [], Self.external: []])
-        system.setSystemWide(loginItem)
-        let chosen = controller(system).apply(wanted: [mic], busyKeyCodes: [])
-        XCTAssertEqual(chosen.keys, [mic: .f18], "the workaround's F18 is reused")
-        let saved = [mic: MappingFunctionKey.f18]   // the shortcut's saved F-key
-
-        // Restart, Voice Hub first: the mapping is empty.
-        system.restart("boot-2")
-        let first = controller(system).apply(wanted: [mic], busyKeyCodes: [], lastKeys: saved)
-        XCTAssertEqual(first.keys, [mic: .f18], "the same F-key as before the restart, not F20")
-        XCTAssertEqual(system.entries, [entry(mic, .f18)])
-        // Then the login item rewrites the whole Mac's mapping.
-        system.setSystemWide(loginItem)
-        let afterLoginItem = controller(system).apply(wanted: [mic], busyKeyCodes: [], lastKeys: saved)
-        XCTAssertEqual(afterLoginItem.keys, [mic: .f18], "the key still sends the F-key Voice Hub registered")
-
-        // Restart, login item first: its F18 is reused, as before.
-        system.restart("boot-3")
-        system.setSystemWide(loginItem)
-        XCTAssertEqual(controller(system).apply(wanted: [mic], busyKeyCodes: [], lastKeys: saved).keys, [mic: .f18])
-
-        // The login item removed, then a restart: Voice Hub alone, still F18,
-        // and quitting takes its own entry out.
-        system.restart("boot-4")
-        XCTAssertEqual(controller(system).apply(wanted: [mic], busyKeyCodes: [], lastKeys: saved).keys, [mic: .f18])
-        XCTAssertEqual(system.entries, [entry(mic, .f18)])
-        XCTAssertEqual(system.entries(Self.external), [entry(mic, .f18)])
-        XCTAssertTrue(controller(system).removeAll(), "quit")
-        XCTAssertEqual(system.entries, [])
-        XCTAssertEqual(system.entries(Self.external), [])
-    }
-
-    /// Review of #15: Voice Hub starts first after a restart and adds Mic →
-    /// F18 on every keyboard; the login item then writes the same entry for
-    /// the whole Mac. That entry is the login item's now: clearing the slot
-    /// or quitting Voice Hub must leave it, on every keyboard, in both orders.
-    func testClearingOrQuittingLeavesTheLoginItemsRemapWhicheverStartsFirst() {
-        let loginItem = [entry(mic, .f18), entry(dnd, .f19)]
-        let saved = [mic: MappingFunctionKey.f18]
-        let voiceHubFirst: (FakeKeyMapping) -> Void = { system in
-            XCTAssertEqual(self.controller(system).apply(wanted: [self.mic], busyKeyCodes: [], lastKeys: saved).keys,
-                           [self.mic: .f18])
-            system.setSystemWide(loginItem)
-            XCTAssertEqual(self.controller(system).apply(wanted: [self.mic], busyKeyCodes: [], lastKeys: saved).keys,
-                           [self.mic: .f18])
-        }
-        let loginItemFirst: (FakeKeyMapping) -> Void = { system in
-            system.setSystemWide(loginItem)
-            XCTAssertEqual(self.controller(system).apply(wanted: [self.mic], busyKeyCodes: [], lastKeys: saved).keys,
-                           [self.mic: .f18])
-        }
-        for (order, start) in [("Voice Hub first", voiceHubFirst), ("login item first", loginItemFirst)] {
-            for ending in ["clear", "quit"] {
-                defaults.removeObject(forKey: SpecialKeyMappingRecord.defaultsKey)
-                let system = FakeKeyMapping(services: [Self.keyboard: [], Self.external: []])
-                start(system)
-                let writes = system.writes
-                if ending == "clear" {
-                    let cleared = controller(system).apply(wanted: [], busyKeyCodes: [])
-                    XCTAssertEqual(cleared.stillMapped, [], "\(order), \(ending): nothing of Voice Hub's is left")
-                } else {
-                    XCTAssertTrue(controller(system).removeAll(), "\(order), \(ending)")
-                }
-                XCTAssertEqual(system.entries, loginItem, "\(order), \(ending): the login item's remap stays")
-                XCTAssertEqual(system.entries(Self.external), loginItem, "\(order), \(ending): on every keyboard")
-                XCTAssertEqual(system.writes, writes, "\(order), \(ending): nothing written")
-                XCTAssertEqual(records, [:], "\(order), \(ending): Voice Hub owns nothing")
-            }
-        }
-    }
-
-    /// Review of #15, follow-up: a key just picked carries the first F-key
-    /// tried (F20) as its last F-key. It must not take F20 from a key that
-    /// is working on it; with no free F-key left, the new key is refused.
-    func testAKeyJustPickedNeverTakesTheFKeyOfAWorkingKey() {
-        let system = FakeKeyMapping()
-        XCTAssertEqual(controller(system).apply(wanted: [mic], busyKeyCodes: []).keys, [mic: .f20])
-        // Do Not Disturb picked in an earlier slot: it comes first in Settings order.
-        let placeholder = MappingFunctionKey.searchOrder[0]
-        let both = controller(system).preview(wanted: [dnd, mic], busyKeyCodes: [],
-                                              lastKeys: [dnd: placeholder, mic: .f20])
-        XCTAssertEqual(both.keys, [mic: .f20, dnd: .f19], "the Mic key keeps F20")
-        let othersBusy = Set(MappingFunctionKey.allCases.filter { $0 != .f20 }.map(\.carbonKeyCode))
-        let full = controller(system).apply(wanted: [dnd, mic], busyKeyCodes: othersBusy,
-                                            lastKeys: [dnd: placeholder, mic: .f20])
-        XCTAssertEqual(full.keys, [mic: .f20], "the working key keeps working")
-        XCTAssertEqual(full.problems, [dnd: .noFreeKey], "the new key is refused")
-        XCTAssertEqual(system.entries, [entry(mic, .f20)])
-    }
-
-    /// The saved F-key is only a preference: taken by another macro, by a
-    /// mapping someone made, or by another special key, it gives way.
-    func testTheLastFKeyIsKeptOnlyWhileItIsFree() {
-        let f18 = MappingFunctionKey.f18
-        XCTAssertEqual(plan(wanted: [mic], current: [], owned: [], busyKeyCodes: [], lastKeys: [mic: f18]).keys,
-                       [mic: f18])
-        XCTAssertEqual(plan(wanted: [mic], current: [], owned: [], busyKeyCodes: [f18.carbonKeyCode],
-                            lastKeys: [mic: f18]).keys, [mic: .f20], "a macro uses F18")
-        let f19ToF18 = KeyMappingEntry(src: MappingFunctionKey.f19.hidUsage, dst: f18.hidUsage)
-        XCTAssertEqual(plan(wanted: [mic], current: [f19ToF18], owned: [], busyKeyCodes: [],
-                            lastKeys: [mic: f18]).keys, [mic: .f20], "another mapping sends F18")
-        XCTAssertEqual(plan(wanted: [dnd, mic], current: [entry(dnd, f18)], owned: [], busyKeyCodes: [],
-                            lastKeys: [mic: f18]).keys, [dnd: f18, mic: .f20], "the workaround of another key wins")
-        // Voice Hub's own entry, still there this boot, comes first.
-        XCTAssertEqual(plan(wanted: [mic], current: [entry(mic, .f17)], owned: [entry(mic, .f17)], busyKeyCodes: [],
-                            lastKeys: [mic: f18]).keys, [mic: .f17])
-    }
-
     // MARK: - Several keyboards: #19
 
     /// #19, 1: keyboard 1 has the workaround (Mic → F18), keyboard 2 sends
@@ -832,26 +696,13 @@ final class SpecialKeyMappingTests: XCTestCase {
 
     // MARK: - Wiring (source check: the app itself does not build on Linux)
 
-    /// Review 1, finding 1: a key press while recording is recorded as the
-    /// key pressed. An F13–F20 press can be a remapped special key, a real
-    /// F-key or a mouse button, and the event does not say which, so the
-    /// recorder must never turn it into a special key. The Special key picker
-    /// (`chooseSpecialKey`) is the only way to choose one.
-    /// Every plan the app makes passes the shortcuts' saved F-keys, so a
-    /// restart maps each key to the F-key it had (and a preview agrees).
-    func testTheAppPlansWithTheSavedFKeys() throws {
-        let sources = URL(fileURLWithPath: #filePath).resolvingSymlinksInPath()
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Sources/VoiceCore")
-        let state = try String(contentsOf: sources.appendingPathComponent("VoiceAppState.swift"), encoding: .utf8)
-        let calls = state.components(separatedBy: "specialKeyMapping?.preview(").count - 1
-            + state.components(separatedBy: "specialKeyMapping.apply(").count - 1
-        XCTAssertEqual(calls, 2, "one preview, one apply")
-        XCTAssertEqual(state.components(separatedBy: "lastKeys: candidate.specialKeyLastKeys)").count - 1, 1)
-        XCTAssertEqual(state.components(separatedBy: "lastKeys: macroBindings.specialKeyLastKeys)").count - 1, 1)
-    }
-
-    func testRecordingAKeyPressNeverRecordsASpecialKey() throws {
+    /// While a slot records, pressing a special key records it (#6): the
+    /// recorder passes the press through the pure rule with the F-keys Voice
+    /// Hub itself mapped the special keys to for recording, and nothing else.
+    /// There is no lookup from a pressed F-key back to a special key through
+    /// someone else's mapping (review 1: a real F18 next to the workaround
+    /// stays F18).
+    func testRecordingAPressRecordsTheSpecialKeyOnlyThroughVoiceHubsOwnMapping() throws {
         let sources = URL(fileURLWithPath: #filePath).resolvingSymlinksInPath()
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Sources/VoiceCore")
@@ -865,26 +716,49 @@ final class SpecialKeyMappingTests: XCTestCase {
         }
         let state = try read("VoiceAppState.swift")
         let capture = try body(state, from: "func beginMacroCapture(", to: "\n    }\n")
-            .split(separator: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
-            .joined(separator: "\n")
-        XCTAssertTrue(capture.contains("MacroBindings.keyPress(keyCode: UInt32(event.keyCode)"),
-                      "the press goes through the pure rule, as pressed")
-        for word in ["special", "Special", "macroShortcutRefusal", "readServices"] {
-            XCTAssertFalse(capture.contains(word), "recording must not consult special keys or the key mapping: \(word)")
-        }
-        let choose = try body(state, from: "func chooseSpecialKey(", to: "\n    }\n")
-        XCTAssertEqual(state.components(separatedBy: ".special(").count - 1, 1, "one place makes a special key")
-        XCTAssertTrue(choose.contains("HotkeyConfig.special(key)"), "and it is the picker")
-
-        let macros = try read("Macros.swift")
-        let rule = try body(macros, from: "static func keyPress(", to: "\n    }\n")
-        XCTAssertFalse(rule.contains("special"), "the pure rule records the key code and modifiers only")
+        XCTAssertTrue(capture.contains("listening: captureSpecialKeys"), "the press goes through the pure rule")
+        XCTAssertTrue(capture.contains("chooseSpecialKey("), "a special key is assigned the way the picker does it")
+        XCTAssertFalse(capture.contains("readServices"), "the recorder never reads the mapping itself")
+        XCTAssertEqual(state.components(separatedBy: "captureSpecialKeys = ").count - 1, 1, "set in one place")
+        XCTAssertTrue(state.contains("captureSpecialKeys = capturingMacro == nil ? [:] : plan.recordableKeyCodes"),
+                      "only from Voice Hub's own mapping, only while recording")
+        XCTAssertTrue(state.contains("let forRecording = capturingMacro == nil ? [] : SpecialKey.allCases.filter { !assigned.contains($0) }"),
+                      "while recording, the unassigned special keys are mapped too, after the assigned ones")
+        XCTAssertTrue(state.contains("wanted: assigned + forRecording"))
 
         let names = try FileManager.default.contentsOfDirectory(atPath: sources.path).filter { $0.hasSuffix(".swift") }
         for name in names {
             XCTAssertFalse(try read(name).contains("specialKey(sending"),
                            "\(name): no lookup from a pressed F-key back to a special key")
         }
+    }
+
+    /// While a slot records, every special key is mapped so a press reaches
+    /// the recorder; assigned keys keep their F-keys. A key reusing someone
+    /// else's mapping is not recordable by press (its F-key may be a real
+    /// key). Recording over, only the assigned keys stay mapped.
+    func testWhileRecordingEverySpecialKeyCanBePressedThenOnlyAssignedOnesStay() {
+        let workaround = entry(mic, .f18)
+        let system = FakeKeyMapping([.entry(capsToEscape), .entry(workaround)])
+        XCTAssertEqual(controller(system).apply(wanted: [spotlight], busyKeyCodes: []).keys, [spotlight: .f20])
+
+        let recording = controller(system).apply(wanted: [spotlight, mic, dnd], busyKeyCodes: [])
+        XCTAssertEqual(recording.keys, [spotlight: .f20, mic: .f18, dnd: .f19], "the assigned key keeps F20")
+        XCTAssertEqual(recording.reused, [mic])
+        XCTAssertEqual(recording.recordableKeyCodes, [MappingFunctionKey.f20.carbonKeyCode: spotlight,
+                                                      MappingFunctionKey.f19.carbonKeyCode: dnd],
+                       "pressing F18 records F18: it may be a real key")
+        XCTAssertEqual(system.entries, [capsToEscape, workaround, entry(spotlight, .f20), entry(dnd, .f19)])
+
+        // Do Not Disturb pressed and assigned; recording ends.
+        XCTAssertEqual(controller(system).apply(wanted: [spotlight, dnd], busyKeyCodes: []).keys,
+                       [spotlight: .f20, dnd: .f19])
+        // Esc instead: the key mapped only for recording goes back to macOS.
+        let cancelled = controller(system).apply(wanted: [spotlight], busyKeyCodes: [])
+        XCTAssertEqual(cancelled.keys, [spotlight: .f20])
+        XCTAssertEqual(system.entries, [capsToEscape, workaround, entry(spotlight, .f20)],
+                       "someone else's mappings stay as they were")
+        XCTAssertEqual(record, [entry(spotlight, .f20)])
     }
 
     /// The mapping is applied only by the running app: started once at launch
@@ -979,7 +853,7 @@ final class SpecialKeyMappingTests: XCTestCase {
         keys.append(SpecialKeyMessage.alsoUsed("", by: "").format)
         keys.append(SpecialKeyMessage.stillMapped(shown: "").format)
         keys += ["Special key", "Choose a key",
-                 "For the Mic, Do Not Disturb or Spotlight key, click a slot, then choose the key under Special key. While such a key is assigned, its macOS function does not work. It works again when you clear the shortcut or quit Voice Hub."]
+                 "For the Mic, Do Not Disturb or Spotlight key, click a slot, then press the key (or choose it under Special key). While such a key is assigned, its macOS function does not work. It works again when you clear the shortcut or quit Voice Hub."]
         for key in keys {
             XCTAssertEqual(en[key], key, "English entry for \(key)")
             let french = try XCTUnwrap(fr[key], "French entry for \(key)")

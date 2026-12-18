@@ -221,6 +221,25 @@ final class MacrosTests: XCTestCase {
     /// workaround is gone). Mic key is only chosen in the picker, and then the
     /// usual refusal names the slot using F18; choosing it in that same slot
     /// reuses the workaround's F18.
+    /// While a slot records, Voice Hub maps each special key to an F-key of
+    /// its own; pressing the special key sends that F-key, and that records
+    /// the special key (modifiers are ignored: special keys take none).
+    func testPressingASpecialKeyWhileRecordingRecordsIt() {
+        let listening: [UInt32: SpecialKey] = [UInt32(kVK_F20): .mic, UInt32(kVK_F19): .doNotDisturb]
+        XCTAssertEqual(MacroBindings.keyPress(keyCode: UInt32(kVK_F20), modifiers: 0, listening: listening),
+                       .record(.special(.mic, keyCode: UInt32(kVK_F20))))
+        guard case .record(let dnd) = MacroBindings.keyPress(keyCode: UInt32(kVK_F19), modifiers: UInt32(cmdKey),
+                                                            listening: listening) else {
+            return XCTFail("Do Not Disturb records")
+        }
+        XCTAssertEqual(dnd.special, .doNotDisturb)
+        XCTAssertEqual(dnd.modifiers, 0)
+        XCTAssertEqual(MacroBindings.keyPress(keyCode: UInt32(kVK_F18), modifiers: 0, listening: listening),
+                       .record(key(kVK_F18)), "any other F-key is itself")
+        XCTAssertEqual(MacroBindings.keyPress(keyCode: UInt32(kVK_ANSI_A), modifiers: 0, listening: listening),
+                       .keepListening(.needsModifier))
+    }
+
     func testF18RecordedNextToTheMicWorkaroundStaysF18() throws {
         let (defaults, cleanup) = freshDefaults()
         defer { cleanup() }
@@ -258,31 +277,6 @@ final class MacrosTests: XCTestCase {
         chosen.set(.special(.mic), for: slot)
         XCTAssertEqual(withWorkaround(chosen)?.keys, [.mic: .f18], "the workaround's F18 is reused")
         XCTAssertEqual(withWorkaround(chosen)?.changes, [:], "no second entry")
-    }
-
-    /// A special key's saved F-key is what a restart maps it to again, so it
-    /// keeps sending the same key every boot (the owner's login item writes
-    /// Mic → F18 for the whole Mac at login).
-    func testASpecialKeyRemembersItsFKeyAcrossARestart() throws {
-        let (defaults, cleanup) = freshDefaults()
-        defer { cleanup() }
-        var bindings = MacroBindings.defaults
-        bindings.set(.special(.mic), for: MacroSlot(.readSelection, 0))
-        bindings.set(key(kVK_F17), for: MacroSlot(.stopSpeech, 0))
-        XCTAssertEqual(bindings.specialKeyLastKeys, [.mic: .f20], "not mapped yet: the first key tried")
-
-        let workaround = KeyMappingEntry(src: SpecialKey.mic.hidUsage, dst: MappingFunctionKey.f18.hidUsage)
-        let reused = SpecialKeyMapper.plan(wanted: bindings.specialKeys, current: [1: [workaround]], owned: [:],
-                                           busyKeyCodes: bindings.ordinaryKeyCodes, lastKeys: bindings.specialKeyLastKeys)
-        XCTAssertEqual(reused.keys, [.mic: .f18])
-        bindings.withSpecialKeyCodes(reused.keys.mapValues(\.carbonKeyCode)).save(to: defaults)
-
-        let relaunched = MacroBindings.load(from: defaults, legacyDictation: nil)
-        XCTAssertEqual(relaunched.specialKeyLastKeys, [.mic: .f18], "ordinary F17 is not listed")
-        let afterRestart = SpecialKeyMapper.plan(wanted: relaunched.specialKeys, current: [1: []], owned: [:],
-                                                 busyKeyCodes: relaunched.ordinaryKeyCodes,
-                                                 lastKeys: relaunched.specialKeyLastKeys)
-        XCTAssertEqual(afterRestart.keys, [.mic: .f18], "the mapping is gone after a restart; the F-key is not")
     }
 
     func testASpecialKeyIsRefusedLikeOtherConflictsOrWhenItCannotBeMapped() {

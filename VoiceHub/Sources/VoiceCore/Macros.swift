@@ -146,18 +146,6 @@ struct MacroBindings: Equatable {
         return keys
     }
 
-    /// The F13–F20 key each special key was last mapped to (its saved
-    /// `keyCode`), so a restart maps it to the same key again.
-    var specialKeyLastKeys: [SpecialKey: MappingFunctionKey] {
-        var out: [SpecialKey: MappingFunctionKey] = [:]
-        for slot in MacroSlot.all {
-            guard let shortcut = shortcut(slot), let key = shortcut.special, out[key] == nil,
-                  let target = MappingFunctionKey(carbonKeyCode: shortcut.keyCode) else { continue }
-            out[key] = target
-        }
-        return out
-    }
-
     /// Key codes of the ordinary shortcuts (any modifiers). An F13–F20 key
     /// among them is not free for a special key.
     var ordinaryKeyCodes: Set<UInt32> {
@@ -245,16 +233,21 @@ struct MacroBindings: Equatable {
         return nil
     }
 
-    /// What a key press while recording a slot does: record exactly the key
-    /// and modifiers pressed, or keep listening with the reason it is refused.
+    /// What a key press while recording a slot does: record the key and
+    /// modifiers pressed, or keep listening with the reason it is refused.
     ///
-    /// A press never becomes a special key (#6). An F13–F20 press may come
-    /// from a special key remapped by hand (`hidutil`), from a real F-key or
-    /// from a mouse button set to send it, and nothing in the event tells
-    /// them apart: recording it as a special key would replace a working
-    /// F-key shortcut. Special keys are chosen only under Special key
-    /// (`VoiceAppState.chooseSpecialKey`).
-    static func keyPress(keyCode: UInt32, modifiers: UInt32) -> MacroKeyPress {
+    /// A special key (#6) sends no key code, so while a slot records, Voice
+    /// Hub maps each special key to a free F-key of its own
+    /// (`listening`, from `SpecialKeyMappingPlan.recordableKeyCodes`): a press
+    /// of that F-key is the special key, whatever modifiers are held (special
+    /// keys take none). Every other press records exactly the key pressed,
+    /// including an F-key someone else's mapping sends a special key to (the
+    /// `hidutil` workaround): a real F-key or a mouse button sending it looks
+    /// the same, and recording it as the special key would replace a working
+    /// F-key shortcut.
+    static func keyPress(keyCode: UInt32, modifiers: UInt32,
+                         listening: [UInt32: SpecialKey] = [:]) -> MacroKeyPress {
+        if let special = listening[keyCode] { return .record(.special(special, keyCode: keyCode)) }
         let shortcut = HotkeyConfig(keyCode: keyCode, modifiers: modifiers)
         if let problem = problem(with: shortcut) { return .keepListening(problem) }
         return .record(shortcut)

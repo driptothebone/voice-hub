@@ -44,11 +44,6 @@ final class HIDUserKeyMapping: UserKeyMappingSystem {
         return out
     }
 
-    func readSystemWide() -> [KeyMappingEntry] {
-        guard let items = IOHIDEventSystemClientCopyProperty(client, Self.property) as? [Any] else { return [] }
-        return items.compactMap(Self.entry)
-    }
-
     func write(service id: KeyMappingServiceID, remove: [KeyMappingEntry], add: [KeyMappingEntry]) -> Bool {
         guard let service = keyServices()[id], let items = Self.readItems(service) else { return false }
         let merged = SpecialKeyMapper.merge(items, remove: remove, add: add, entry: Self.entry, make: Self.item)
