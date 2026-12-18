@@ -276,6 +276,11 @@ final class VoiceAppState: ObservableObject {
     /// with that slot (#19). Settings and the CLI say so on that slot until a
     /// later plan takes the mapping out.
     @Published private(set) var specialKeysLeftMapped: [SpecialKey: MacroSlot] = [:]
+    /// Special keys a keyboard kept Voice Hub's mapping of that no slot
+    /// reports: a key sent to its recording target while a slot recorded,
+    /// never assigned, whose removal a keyboard refused or ignored. Settings
+    /// says so under Macros until a later plan takes the mapping out.
+    @Published private(set) var specialKeysKeptMapped: [SpecialKey] = []
 
     // PER-APP audio device selection for LOCAL STT/TTS. Empty = the machine's
     // default mic / speaker (untouched, no global change). A non-empty value is a
@@ -437,9 +442,13 @@ final class VoiceAppState: ObservableObject {
 
 
     private var hotkeyCaptureMonitor: Any?
-    /// While a slot records: the F-keys Voice Hub mapped the special keys to,
-    /// so pressing one records that special key (#6). Empty otherwise.
+    /// While a slot records: the recording targets Voice Hub sent the special
+    /// keys to, so an unmodified press of one records that special key (#6).
+    /// Never an F-key. Empty otherwise.
     private var captureSpecialKeys: [UInt32: SpecialKey] = [:]
+    /// While a slot records: end the recording when Voice Hub stops being the
+    /// active app, or another app becomes active (see `beginMacroCapture`).
+    private var captureFocusObservers: [(center: NotificationCenter, token: NSObjectProtocol)] = []
     /// Maps special keys while the app runs. Nil until the app delegate starts
     /// it, so tests, scenarios and RenderCheck never change the key mapping.
     private var specialKeyMapping: SpecialKeyMappingController?
@@ -1309,8 +1318,13 @@ final class VoiceAppState: ObservableObject {
     /// (#6): when the write fails, or does not read back as written, the slot
     /// keeps its previous shortcut, that shortcut's mapping is put back, and
     /// the refusal is returned (Settings shows it, the CLI reports it).
+    ///
+    /// A recording in progress ends first. While a slot records, special keys
+    /// are sent to their recording targets, and what must land before a key
+    /// is saved is its F-key entry, the one the shortcut fires from.
     @discardableResult
     func setMacroShortcut(_ shortcut: HotkeyConfig?, for slot: MacroSlot) -> SpecialKeyMessage? {
+        endMacroCapture()
         let previous = macroBindings
         macroBindings.set(shortcut, for: slot)
         if let plan = applySpecialKeyMappings(before: previous), let key = shortcut?.special, plan.keys[key] == nil {
@@ -1373,28 +1387,36 @@ final class VoiceAppState: ObservableObject {
     }
 
     /// Map the assigned special keys and drop Voice Hub's mapping for the
-    /// others. While a slot records, the unassigned ones are mapped too (after
-    /// the assigned ones, which keep their F-keys), so pressing one records it
-    /// (#6). Each key's F-key goes into its shortcut; the caller saves.
+    /// others. While a slot records, every special key that can be is sent to
+    /// its recording target instead, assigned or not, so pressing one records
+    /// it (#6); the assigned ones keep their F-keys in `plan.keys`, and get
+    /// them back when recording ends. Each key's F-key goes into its
+    /// shortcut, never a recording target; the caller saves.
     /// `before`: the bindings before a slot changed, so a key taken out of a
     /// slot whose mapping stayed on a keyboard is reported there (#19).
     /// Nil while special keys are not being mapped (tests, RenderCheck).
     @discardableResult
     private func applySpecialKeyMappings(before: MacroBindings? = nil) -> SpecialKeyMappingPlan? {
         guard let specialKeyMapping else { return nil }
-        let assigned = macroBindings.specialKeys
-        let forRecording = capturingMacro == nil ? [] : SpecialKey.allCases.filter { !assigned.contains($0) }
-        let plan = specialKeyMapping.apply(wanted: assigned + forRecording,
-                                           busyKeyCodes: macroBindings.ordinaryKeyCodes)
+        let plan = specialKeyMapping.apply(wanted: macroBindings.specialKeys,
+                                           busyKeyCodes: macroBindings.ordinaryKeyCodes,
+                                           recording: capturingMacro != nil)
         specialKeyPlan = plan
         captureSpecialKeys = capturingMacro == nil ? [:] : plan.recordableKeyCodes
         specialKeysLeftMapped = macroBindings.specialKeysLeftMapped(specialKeysLeftMapped, before: before ?? macroBindings,
                                                                     stillMapped: plan.stillMapped)
+        specialKeysKeptMapped = MacroBindings.specialKeysKeptMapped(plan.stillMapped, leftMapped: specialKeysLeftMapped)
         for (key, problem) in plan.problems.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
             logDiagnostic("Special key \(key.rawValue) not mapped: \(problem)")
         }
-        for key in plan.stillMapped {
+        for key in plan.stillMapped where !specialKeysKeptMapped.contains(key) {
             logDiagnostic("Special key \(key.rawValue) cleared, but a keyboard kept Voice Hub's mapping; retried at the next change")
+        }
+        for key in specialKeysKeptMapped {
+            logDiagnostic("Special key \(key.rawValue): a keyboard kept Voice Hub's mapping after recording; retried at the next change")
+        }
+        if capturingMacro != nil {
+            logDiagnostic("Special keys recordable by press: " + plan.recordable.map(\.rawValue).sorted().joined(separator: ", "))
         }
         guard !plan.keys.isEmpty else { return plan }
         macroBindings = macroBindings.withSpecialKeyCodes(plan.keys.mapValues(\.carbonKeyCode))
@@ -1407,13 +1429,24 @@ final class VoiceAppState: ObservableObject {
     /// next to it). A refused key keeps the recording going with the reason.
     func chooseSpecialKey(_ key: SpecialKey) {
         guard let slot = capturingMacro else { return }
+        // Already this slot's key: kept as it is, F-key included.
+        if macroBindings.shortcut(slot)?.special == key {
+            endMacroCapture()
+            return
+        }
         let shortcut = HotkeyConfig.special(key)
-        if let refusal = macroShortcutRefusal(shortcut, for: slot) ?? setMacroShortcut(shortcut, for: slot) {
+        if let refusal = macroShortcutRefusal(shortcut, for: slot) {
             macroCaptureProblem = nil
             macroCaptureRefusal = refusal
             return
         }
-        endMacroCapture()
+        // Saving ends the recording, so the key's F-key entry is what lands
+        // (or fails) before it is saved. Refused then: listen again, with
+        // the reason.
+        if let refusal = setMacroShortcut(shortcut, for: slot) {
+            beginMacroCapture(slot)
+            macroCaptureRefusal = refusal
+        }
     }
 
     private func installHotKeyHandler() {
@@ -1519,16 +1552,38 @@ final class VoiceAppState: ObservableObject {
     /// running it. Esc cancels.
     ///
     /// The Mic, Do Not Disturb and Spotlight keys send no key code (#6), so
-    /// while the slot records each one is mapped to a free F-key of Voice
-    /// Hub's: pressing it records that special key. The ones left unassigned
-    /// get their macOS function back when recording ends.
+    /// while the slot records each one is sent to its recording target, a key
+    /// no F-key or mouse button sends: pressing it records that special key
+    /// (or names the slot that holds it). When recording ends, assigned keys
+    /// go back to their F-keys and the others get their macOS function back.
+    ///
+    /// Those mappings are system-wide while the monitor is local, so the
+    /// recording ends (as with Esc) when Voice Hub stops being the active app
+    /// or another app becomes active: a redirected key never reaches another
+    /// app.
     func beginMacroCapture(_ slot: MacroSlot) {
         endMacroCapture()
         capturingMacro = slot
         macroCaptureProblem = nil
         macroCaptureRefusal = nil
-        applySpecialKeyMappings()   // maps the unassigned special keys too, while recording
+        applySpecialKeyMappings()   // sends every special key it can to its recording target
         applyMacroRegistrations()
+        let local = NotificationCenter.default
+        let workspace = NSWorkspace.shared.notificationCenter
+        let bundleID = Bundle.main.bundleIdentifier
+        captureFocusObservers = [
+            (local, local.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) {
+                [weak self] _ in self?.endMacroCapture()
+            }),
+            // A window can take keys without Voice Hub becoming active (as
+            // MenuBarPanelCloser notes), so another app activating ends it too.
+            (workspace, workspace.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) {
+                [weak self] note in
+                let activated = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier
+                guard activated != bundleID else { return }
+                self?.endMacroCapture()
+            }),
+        ]
         hotkeyCaptureMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self, let slot = capturingMacro else { return event }
             if event.keyCode == UInt16(kVK_Escape) {
@@ -1557,12 +1612,15 @@ final class VoiceAppState: ObservableObject {
             NSEvent.removeMonitor(monitor)
             hotkeyCaptureMonitor = nil
         }
+        for observer in captureFocusObservers { observer.center.removeObserver(observer.token) }
+        captureFocusObservers = []
         let wasCapturing = capturingMacro != nil
         capturingMacro = nil
         macroCaptureProblem = nil
         macroCaptureRefusal = nil
         if wasCapturing {
-            // Take out the mappings made for recording; assigned keys keep theirs.
+            // Take out the mappings made for recording: assigned keys go back
+            // to their F-keys, the others get their macOS function back.
             if applySpecialKeyMappings() != nil { saveHotkeyConfig() }
             applyMacroRegistrations()
         }

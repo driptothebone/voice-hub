@@ -80,7 +80,7 @@ Each action is independent and optional, with **up to two shortcut slots**. Shor
 An upgrade keeps your previously chosen dictation key. The other actions do nothing from the keyboard until you add a shortcut; they do not inherit F16.
 
 1. Open the relevant Settings page and find **Macros**.
-2. Click **Add** in an empty slot, then press the key or key combination. Click an assigned slot to replace it, **×** to clear it, or **Esc** to cancel capture.
+2. Click **Add** in an empty slot, then press the key or key combination. Click an assigned slot to replace it, **×** to clear it, or **Esc** to cancel capture. Switching to another app cancels capture too.
 3. For a mouse button, use your mouse software (for example Razer Synapse or Logitech's software) to map that button to a key such as **F13–F19**. Click **Add**, then press the mapped mouse button. voice-hub records the key it sends, not a raw mouse-button number.
 
 Function keys can be used alone. Other keys need **⌘**, **⌥** or **⌃**; **Shift alone is not enough**. voice-hub refuses plain typing keys and standard macOS shortcuts such as **⌘C**. Using the same key for different actions shows a warning; a duplicated key is registered only for the first slot in action order (dictation, read selection, pause/resume, stop). A key already registered by another app or macOS can fail to activate; another hotkey tool such as **skhd** can also swallow the key before voice-hub sees it. Remove that conflicting binding or choose another key. Dictation shortcuts are off while Whisper is off or its model is unavailable.

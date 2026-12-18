@@ -215,31 +215,160 @@ final class MacrosTests: XCTestCase {
                        .keepListening(.systemShortcut))
     }
 
+    /// The recording targets (#6, review 3) are the Carbon key codes macOS
+    /// gives those keyboard usages, and the recorder refuses each of them
+    /// pressed alone: no press that could be recorded before is taken for a
+    /// special key.
+    func testRecordingTargetsAreTheCarbonKeysTheRecorderRefusesAlone() {
+        XCTAssertEqual(SpecialKey.mic.recordingTarget.carbonKeyCode, UInt32(kVK_JIS_KeypadComma))
+        XCTAssertEqual(SpecialKey.doNotDisturb.recordingTarget.carbonKeyCode, UInt32(kVK_JIS_Underscore))
+        XCTAssertEqual(SpecialKey.spotlight.recordingTarget.carbonKeyCode, UInt32(kVK_JIS_Yen))
+        for target in RecordingTargetKey.allCases {
+            for mods in [0, shiftKey] {
+                XCTAssertEqual(MacroBindings.problem(with: key(Int(target.carbonKeyCode), mods)), .needsModifier)
+                XCTAssertEqual(MacroBindings.keyPress(keyCode: target.carbonKeyCode, modifiers: UInt32(mods)),
+                               .keepListening(.needsModifier), "not mapped for this recording: refused as before")
+            }
+        }
+    }
+
+    /// While a slot records, Voice Hub sends each special key to its
+    /// recording target; an unmodified press of that target records the
+    /// special key (without the target's key code). With ⌘, ⌥ or ⌃ it is
+    /// the ordinary shortcut it always was, and with ⇧ alone it is refused
+    /// as before.
+    func testPressingASpecialKeyWhileRecordingRecordsIt() {
+        let listening = SpecialKeyMapper.plan(wanted: [], current: [1: []], owned: [:], busyKeyCodes: [],
+                                              recording: true).recordableKeyCodes
+        for special in SpecialKey.allCases {
+            let code = special.recordingTarget.carbonKeyCode
+            guard case .record(let pressed) = MacroBindings.keyPress(keyCode: code, modifiers: 0, listening: listening) else {
+                return XCTFail("\(special) records")
+            }
+            XCTAssertEqual(pressed.special, special)
+            XCTAssertEqual(pressed.modifiers, 0)
+            XCTAssertNotEqual(pressed.keyCode, code, "the recording target is never saved as its key")
+            XCTAssertNotNil(MappingFunctionKey(carbonKeyCode: pressed.keyCode), "an older build sees a function key")
+
+            for mods in [cmdKey, optionKey, controlKey, cmdKey | shiftKey] {
+                XCTAssertEqual(MacroBindings.keyPress(keyCode: code, modifiers: UInt32(mods), listening: listening),
+                               .record(key(Int(code), mods)), "\(special) with modifiers \(mods): an ordinary shortcut")
+            }
+            XCTAssertEqual(MacroBindings.keyPress(keyCode: code, modifiers: UInt32(shiftKey), listening: listening),
+                           .keepListening(.needsModifier))
+        }
+        // A target is only taken for the key Voice Hub sent to it.
+        XCTAssertEqual(MacroBindings.keyPress(keyCode: UInt32(kVK_JIS_Yen), modifiers: 0, listening: [UInt32(kVK_JIS_Yen): .mic]),
+                       .keepListening(.needsModifier))
+        XCTAssertEqual(MacroBindings.keyPress(keyCode: UInt32(kVK_ANSI_A), modifiers: 0, listening: listening),
+                       .keepListening(.needsModifier))
+    }
+
+    /// Review 3, blocking 1: an F1–F20 press while recording records exactly
+    /// that F-key, always: including the F-keys assigned special keys sit
+    /// on, and whatever the recorder was told to listen for.
+    func testAnFKeyPressWhileRecordingAlwaysRecordsThatFKey() {
+        let fKeys = [kVK_F1, kVK_F2, kVK_F3, kVK_F4, kVK_F5, kVK_F6, kVK_F7, kVK_F8, kVK_F9, kVK_F10,
+                     kVK_F11, kVK_F12, kVK_F13, kVK_F14, kVK_F15, kVK_F16, kVK_F17, kVK_F18, kVK_F19, kVK_F20]
+        // Mic assigned on F20, Do Not Disturb on F19, Spotlight unassigned.
+        let mine: [KeyMappingEntry] = [.ours(SpecialKey.mic.hidUsage, MappingFunctionKey.f20.hidUsage),
+                                       .ours(SpecialKey.doNotDisturb.hidUsage, MappingFunctionKey.f19.hidUsage)]
+        let recording = SpecialKeyMapper.plan(wanted: [.mic, .doNotDisturb], current: [1: mine], owned: [1: mine],
+                                              busyKeyCodes: [], recording: true)
+        XCTAssertEqual(recording.keys, [.mic: .f20, .doNotDisturb: .f19])
+        let everyFKey = Dictionary(uniqueKeysWithValues: fKeys.map { (UInt32($0), SpecialKey.doNotDisturb) })
+        for listening in [recording.recordableKeyCodes, everyFKey] {
+            for code in fKeys {
+                XCTAssertEqual(MacroBindings.keyPress(keyCode: UInt32(code), modifiers: 0, listening: listening),
+                               .record(key(code)), "key code \(code)")
+            }
+        }
+    }
+
+    /// Review 3, blocking 1, end to end: nothing special assigned, no remap
+    /// of the user's own. Click Add, press a mouse button set to send F19
+    /// while every special key is sent to its recording target. F19 is
+    /// saved, reloaded as F19, and registered as F19 once recording ends.
+    func testAMouseButtonSendingF19IsRecordedAsF19ThroughSaveAndReload() {
+        let (defaults, cleanup) = freshDefaults()
+        defer { cleanup() }
+        let slot = MacroSlot(.readSelection, 0)
+        var bindings = MacroBindings.defaults
+        let recording = SpecialKeyMapper.plan(wanted: bindings.specialKeys, current: [1: []], owned: [:],
+                                              busyKeyCodes: bindings.ordinaryKeyCodes, recording: true)
+        XCTAssertEqual(recording.recordable, Set(SpecialKey.allCases))
+        guard case .record(let pressed) = MacroBindings.keyPress(keyCode: UInt32(kVK_F19), modifiers: 0,
+                                                                 listening: recording.recordableKeyCodes) else {
+            return XCTFail("F19 is a usable shortcut")
+        }
+        XCTAssertEqual(pressed, key(kVK_F19))
+        XCTAssertNil(pressed.special)
+        bindings.set(pressed, for: slot)
+        bindings.save(to: defaults)
+
+        let loaded = MacroBindings.load(from: defaults, legacyDictation: nil)
+        XCTAssertEqual(loaded.shortcut(slot), key(kVK_F19))
+        XCTAssertNil(loaded.shortcut(slot)?.special)
+        let ended = SpecialKeyMapper.plan(wanted: loaded.specialKeys, current: [1: []], owned: [:],
+                                          busyKeyCodes: loaded.ordinaryKeyCodes)
+        XCTAssertEqual(ended, SpecialKeyMappingPlan(), "nothing to map after recording")
+        let live = loaded.withSpecialKeyCodes(ended.keys.mapValues(\.carbonKeyCode))
+        XCTAssertEqual(live.registrable(whisperOn: true).first { $0.slot == slot }?.shortcut, key(kVK_F19))
+    }
+
+    /// An assigned special key pressed while another slot records is
+    /// recognised, refused with the usual conflict wording, and keeps the
+    /// F-key saved in its shortcut. Pressed while its own slot records, it
+    /// is kept.
+    func testAnAssignedKeyPressedWhileRecordingAnotherSlotIsRefusedAndKeepsItsFKey() {
+        let stopSpeech = MacroSlot(.stopSpeech, 0)
+        var bindings = MacroBindings.defaults
+        bindings.set(.special(.mic), for: stopSpeech)
+        bindings = bindings.withSpecialKeyCodes([.mic: MappingFunctionKey.f19.carbonKeyCode])
+        let before = [KeyMappingEntry.ours(SpecialKey.mic.hidUsage, MappingFunctionKey.f19.hidUsage)]
+
+        // Recording starts: the Mic key's entry now sends its target.
+        let recording = SpecialKeyMapper.plan(wanted: bindings.specialKeys, current: [1: before], owned: [1: before],
+                                              busyKeyCodes: bindings.ordinaryKeyCodes, recording: true)
+        XCTAssertEqual(recording.keys, [.mic: .f19])
+        XCTAssertEqual(recording.changes[1]?.remove, before)
+        bindings = bindings.withSpecialKeyCodes(recording.keys.mapValues(\.carbonKeyCode))
+        XCTAssertEqual(bindings.shortcut(stopSpeech)?.keyCode, MappingFunctionKey.f19.carbonKeyCode)
+
+        let press = MacroBindings.keyPress(keyCode: UInt32(kVK_JIS_KeypadComma), modifiers: 0,
+                                           listening: recording.recordableKeyCodes)
+        guard case .record(let pressed) = press else { return XCTFail("the Mic key is recognised") }
+        XCTAssertEqual(pressed.special, .mic)
+        XCTAssertEqual(bindings.specialKeyRefusal(pressed, for: MacroSlot(.readSelection, 0), plan: { _ in nil })?.english,
+                       "Mic key is also used by Stop speech.")
+        XCTAssertNil(bindings.specialKeyRefusal(pressed, for: stopSpeech, plan: { _ in nil }), "its own slot: kept")
+
+        // Planned again while recording (its entry sends the target now):
+        // the F-key Voice Hub reserved for it stays its own.
+        let during = [KeyMappingEntry.ours(SpecialKey.mic.hidUsage, SpecialKey.mic.recordingTarget.hidUsage)]
+        let again = SpecialKeyMapper.plan(wanted: bindings.specialKeys, current: [1: during], owned: [1: during],
+                                          busyKeyCodes: bindings.ordinaryKeyCodes, reserved: [.mic: .f19], recording: true)
+        XCTAssertEqual(again.keys, [.mic: .f19])
+        XCTAssertEqual(bindings.withSpecialKeyCodes(again.keys.mapValues(\.carbonKeyCode)).shortcut(stopSpeech)?.keyCode,
+                       MappingFunctionKey.f19.carbonKeyCode, "never a recording target")
+    }
+
+    /// Review 3, follow-up 2: a key a keyboard kept the recording mapping
+    /// of, with no slot it left, is reported under Macros; one that left a
+    /// slot is reported on that slot instead.
+    func testAKeptMappingWithNoSlotIsReportedUnderMacros() {
+        XCTAssertEqual(MacroBindings.specialKeysKeptMapped([.doNotDisturb], leftMapped: [:]), [.doNotDisturb])
+        XCTAssertEqual(MacroBindings.specialKeysKeptMapped([.mic, .doNotDisturb], leftMapped: [.mic: MacroSlot(.stopSpeech, 0)]),
+                       [.doNotDisturb])
+        XCTAssertEqual(MacroBindings.specialKeysKeptMapped([], leftMapped: [:]), [], "cleared once a plan takes it out")
+    }
+
     /// The review's scenario end to end: the Mic → F18 workaround is in
     /// place and a mouse button sending F18 is recorded in an ordinary slot.
     /// It stays F18 (registered, saved, never moved to F20 when the
     /// workaround is gone). Mic key is only chosen in the picker, and then the
     /// usual refusal names the slot using F18; choosing it in that same slot
     /// reuses the workaround's F18.
-    /// While a slot records, Voice Hub maps each special key to an F-key of
-    /// its own; pressing the special key sends that F-key, and that records
-    /// the special key (modifiers are ignored: special keys take none).
-    func testPressingASpecialKeyWhileRecordingRecordsIt() {
-        let listening: [UInt32: SpecialKey] = [UInt32(kVK_F20): .mic, UInt32(kVK_F19): .doNotDisturb]
-        XCTAssertEqual(MacroBindings.keyPress(keyCode: UInt32(kVK_F20), modifiers: 0, listening: listening),
-                       .record(.special(.mic, keyCode: UInt32(kVK_F20))))
-        guard case .record(let dnd) = MacroBindings.keyPress(keyCode: UInt32(kVK_F19), modifiers: UInt32(cmdKey),
-                                                            listening: listening) else {
-            return XCTFail("Do Not Disturb records")
-        }
-        XCTAssertEqual(dnd.special, .doNotDisturb)
-        XCTAssertEqual(dnd.modifiers, 0)
-        XCTAssertEqual(MacroBindings.keyPress(keyCode: UInt32(kVK_F18), modifiers: 0, listening: listening),
-                       .record(key(kVK_F18)), "any other F-key is itself")
-        XCTAssertEqual(MacroBindings.keyPress(keyCode: UInt32(kVK_ANSI_A), modifiers: 0, listening: listening),
-                       .keepListening(.needsModifier))
-    }
-
     func testF18RecordedNextToTheMicWorkaroundStaysF18() throws {
         let (defaults, cleanup) = freshDefaults()
         defer { cleanup() }
