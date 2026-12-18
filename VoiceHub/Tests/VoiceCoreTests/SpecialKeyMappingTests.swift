@@ -12,8 +12,19 @@ final class SpecialKeyMappingTests: XCTestCase {
     private let dnd = SpecialKey.doNotDisturb
     private let spotlight = SpecialKey.spotlight
 
+    /// Voice Hub's own entry: tagged, as Voice Hub writes it.
     private func entry(_ key: SpecialKey, _ target: MappingFunctionKey) -> KeyMappingEntry {
+        .ours(key.hidUsage, target.hidUsage)
+    }
+
+    /// The same remap made by someone else (the `hidutil` workaround): no tag.
+    private func theirs(_ key: SpecialKey, _ target: MappingFunctionKey) -> KeyMappingEntry {
         KeyMappingEntry(src: key.hidUsage, dst: target.hidUsage)
+    }
+
+    /// Voice Hub's entry sending `key` to its recording target.
+    private func recordingEntry(_ key: SpecialKey) -> KeyMappingEntry {
+        .ours(key.hidUsage, key.recordingTarget.hidUsage)
     }
 
     /// Caps Lock → Escape, the kind of mapping people make for themselves.
@@ -175,21 +186,21 @@ final class SpecialKeyMappingTests: XCTestCase {
     }
 
     func testAnExistingForeignMappingIsKept() throws {
-        let system = FakeKeyMapping([.entry(capsToEscape), .opaque("someone else's"), .entry(entry(dnd, .f19))])
+        let system = FakeKeyMapping([.entry(capsToEscape), .opaque("someone else's"), .entry(theirs(dnd, .f19))])
         let result = controller(system).apply(wanted: [mic], busyKeyCodes: [])
         XCTAssertEqual(result.keys, [mic: .f20])
-        XCTAssertEqual(system.items, [.entry(capsToEscape), .opaque("someone else's"), .entry(entry(dnd, .f19)),
+        XCTAssertEqual(system.items, [.entry(capsToEscape), .opaque("someone else's"), .entry(theirs(dnd, .f19)),
                                       .entry(entry(mic, .f20))], "foreign items stay as they are, where they are")
         XCTAssertEqual(record, [entry(mic, .f20)])
 
         controller(system).apply(wanted: [], busyKeyCodes: [])
-        XCTAssertEqual(system.items, [.entry(capsToEscape), .opaque("someone else's"), .entry(entry(dnd, .f19))],
+        XCTAssertEqual(system.items, [.entry(capsToEscape), .opaque("someone else's"), .entry(theirs(dnd, .f19))],
                        "clearing takes out only Voice Hub's entry")
         XCTAssertEqual(record, [])
     }
 
     func testTheWorkaroundsMappingIsReusedAndNeverRemoved() {
-        let workaround = entry(mic, .f18)
+        let workaround = theirs(mic, .f18)
         let system = FakeKeyMapping([.entry(workaround)])
         let result = controller(system).apply(wanted: [mic], busyKeyCodes: [])
         XCTAssertEqual(result.keys, [mic: .f18])
@@ -202,7 +213,7 @@ final class SpecialKeyMappingTests: XCTestCase {
     }
 
     func testAWorkaroundMappingToAKeyAnotherMacroUsesBlocksTheKey() {
-        let plan = plan(wanted: [mic], current: [entry(mic, .f18)], owned: [],
+        let plan = plan(wanted: [mic], current: [theirs(mic, .f18)], owned: [],
                                          busyKeyCodes: [MappingFunctionKey.f18.carbonKeyCode])
         XCTAssertEqual(plan.problems, [mic: .sendsKeyInUse(.f18)])
         XCTAssertEqual(plan.keys, [:])
@@ -257,18 +268,18 @@ final class SpecialKeyMappingTests: XCTestCase {
     }
 
     func testQuitRemovesOurEntriesAndRelaunchPutsThemBack() {
-        let system = FakeKeyMapping([.entry(capsToEscape), .entry(entry(dnd, .f18))])
+        let system = FakeKeyMapping([.entry(capsToEscape), .entry(theirs(dnd, .f18))])
         controller(system).apply(wanted: [mic, dnd], busyKeyCodes: [])
-        XCTAssertEqual(system.entries, [capsToEscape, entry(dnd, .f18), entry(mic, .f20)])
+        XCTAssertEqual(system.entries, [capsToEscape, theirs(dnd, .f18), entry(mic, .f20)])
 
         XCTAssertTrue(controller(system).removeAll(), "quit")
-        XCTAssertEqual(system.entries, [capsToEscape, entry(dnd, .f18)], "the keys work as macOS keys again")
+        XCTAssertEqual(system.entries, [capsToEscape, theirs(dnd, .f18)], "the keys work as macOS keys again")
         XCTAssertEqual(record, [])
 
         // Relaunch: a new controller over the same saved record.
         let relaunched = controller(system).apply(wanted: [mic, dnd], busyKeyCodes: [])
         XCTAssertEqual(relaunched.keys, [mic: .f20, dnd: .f18])
-        XCTAssertEqual(system.entries, [capsToEscape, entry(dnd, .f18), entry(mic, .f20)])
+        XCTAssertEqual(system.entries, [capsToEscape, theirs(dnd, .f18), entry(mic, .f20)])
         XCTAssertEqual(record, [entry(mic, .f20)])
     }
 
@@ -355,11 +366,18 @@ final class SpecialKeyMappingTests: XCTestCase {
 
     func testAnEntryLikeOursButNotInTheRecordIsForeign() {
         // Someone ran the workaround with the very entry Voice Hub would add.
-        let system = FakeKeyMapping([.entry(entry(mic, .f20))])
+        let system = FakeKeyMapping([.entry(theirs(mic, .f20))])
         controller(system).apply(wanted: [mic], busyKeyCodes: [])
         XCTAssertEqual(record, [])
+        XCTAssertEqual(system.writes, 0, "reused: no second entry next to it")
         controller(system).apply(wanted: [], busyKeyCodes: [])
-        XCTAssertEqual(system.entries, [entry(mic, .f20)], "never removed")
+        XCTAssertEqual(system.entries, [theirs(mic, .f20)], "never removed")
+
+        // Even a record naming it (say, after a registry ID was reused)
+        // never makes an untagged entry Voice Hub's.
+        SpecialKeyMappingRecord.save([Self.keyboard: [theirs(mic, .f20)]], session: Self.session, to: defaults)
+        XCTAssertTrue(controller(system).removeAll())
+        XCTAssertEqual(system.entries, [theirs(mic, .f20)])
     }
 
     func testOurEntryReplacedByTheUserIsNotOursAnyMore() {
@@ -367,12 +385,12 @@ final class SpecialKeyMappingTests: XCTestCase {
         controller(system).apply(wanted: [mic], busyKeyCodes: [])
         // The user replaced the whole mapping by hand (hidutil --set), with
         // the Mic key going to F15.
-        system.items = [.entry(entry(mic, .f15))]
+        system.items = [.entry(theirs(mic, .f15))]
         let result = controller(system).apply(wanted: [mic], busyKeyCodes: [])
         XCTAssertEqual(result.keys, [mic: .f15], "reused")
         XCTAssertEqual(record, [], "the old record entry is gone from the mapping, so it is dropped")
         XCTAssertTrue(controller(system).removeAll())
-        XCTAssertEqual(system.entries, [entry(mic, .f15)])
+        XCTAssertEqual(system.entries, [theirs(mic, .f15)])
     }
 
     func testAnUnreadableRecordTreatsEverythingAsForeign() {
@@ -454,13 +472,13 @@ final class SpecialKeyMappingTests: XCTestCase {
     /// The workaround made for one keyboard only is reused, left alone, and
     /// the other keyboards send the same F-key through Voice Hub's entry.
     func testOneKeyboardsWorkaroundIsReusedAndTheOthersFollow() {
-        let workaround = entry(mic, .f18)
+        let workaround = theirs(mic, .f18)
         let system = FakeKeyMapping(services: [Self.keyboard: [.entry(workaround)], Self.external: []])
         let result = controller(system).apply(wanted: [mic], busyKeyCodes: [])
         XCTAssertEqual(result.keys, [mic: .f18])
         XCTAssertEqual(system.entries(Self.keyboard), [workaround])
-        XCTAssertEqual(system.entries(Self.external), [workaround])
-        XCTAssertEqual(records, [Self.external: [workaround]], "only the entry Voice Hub added is its own")
+        XCTAssertEqual(system.entries(Self.external), [entry(mic, .f18)])
+        XCTAssertEqual(records, [Self.external: [entry(mic, .f18)]], "only the entry Voice Hub added is its own")
 
         XCTAssertTrue(controller(system).removeAll())
         XCTAssertEqual(system.entries(Self.keyboard), [workaround], "the user's own entry stays")
@@ -468,8 +486,8 @@ final class SpecialKeyMappingTests: XCTestCase {
     }
 
     func testKeyboardsSendingTheKeyToDifferentKeysBlockIt() {
-        let system = FakeKeyMapping(services: [Self.keyboard: [.entry(entry(mic, .f18))],
-                                               Self.external: [.entry(entry(mic, .f17))]])
+        let system = FakeKeyMapping(services: [Self.keyboard: [.entry(theirs(mic, .f18))],
+                                               Self.external: [.entry(theirs(mic, .f17))]])
         let result = controller(system).apply(wanted: [mic], busyKeyCodes: [])
         XCTAssertEqual(result.problems, [mic: .remappedElsewhere])
         XCTAssertEqual(system.writes, 0, "neither keyboard's mapping is changed")
@@ -485,10 +503,10 @@ final class SpecialKeyMappingTests: XCTestCase {
         // set the same entry on it by hand.
         system.services[Self.external] = nil
         controller(system).apply(wanted: [mic], busyKeyCodes: [])
-        system.services[Self.external + 1] = [.entry(entry(mic, .f20))]
+        system.services[Self.external + 1] = [.entry(theirs(mic, .f20))]
         XCTAssertTrue(controller(system).removeAll())
         XCTAssertEqual(system.entries(Self.keyboard), [])
-        XCTAssertEqual(system.entries(Self.external + 1), [entry(mic, .f20)], "not Voice Hub's on that keyboard")
+        XCTAssertEqual(system.entries(Self.external + 1), [theirs(mic, .f20)], "not Voice Hub's on that keyboard")
     }
 
     /// Review 2, follow-up 1: one keyboard ignores the write. The key is off
@@ -535,7 +553,7 @@ final class SpecialKeyMappingTests: XCTestCase {
     /// macro, so the key is refused, the way the free-key search rules out
     /// an F-key a foreign mapping sends to. Nothing is written.
     func testReusingAWorkaroundIsRefusedWhenAnotherMappingSendsItsFKey() {
-        let workaround = entry(mic, .f18)
+        let workaround = theirs(mic, .f18)
         let f19ToF18 = KeyMappingEntry(src: MappingFunctionKey.f19.hidUsage, dst: MappingFunctionKey.f18.hidUsage)
         let system = FakeKeyMapping(services: [Self.keyboard: [.entry(workaround)], Self.external: [.entry(f19ToF18)]])
         XCTAssertEqual(controller(system).preview(wanted: [mic], busyKeyCodes: []).problems, [mic: .sendsSharedKey(.f18)],
@@ -552,7 +570,7 @@ final class SpecialKeyMappingTests: XCTestCase {
 
         // Two special keys sent to the same F-key: either would fire the
         // other's macro, so neither is reused.
-        let both = SpecialKeyMapper.plan(wanted: [mic, dnd], current: [Self.keyboard: [workaround], Self.external: [entry(dnd, .f18)]],
+        let both = SpecialKeyMapper.plan(wanted: [mic, dnd], current: [Self.keyboard: [workaround], Self.external: [theirs(dnd, .f18)]],
                                          owned: [:], busyKeyCodes: [])
         XCTAssertEqual(both.problems, [mic: .sendsSharedKey(.f18), dnd: .sendsSharedKey(.f18)])
         XCTAssertEqual(both.keys, [:])
@@ -574,10 +592,10 @@ final class SpecialKeyMappingTests: XCTestCase {
     /// (the HID layer now watches removals too) brings the shortcut back on
     /// the remaining keyboard's workaround, with nothing to write.
     func testUnpluggingTheKeyboardThatKeptAKeyOffBringsItBack() {
-        let system = FakeKeyMapping(services: [Self.keyboard: [.entry(entry(mic, .f18))]])
+        let system = FakeKeyMapping(services: [Self.keyboard: [.entry(theirs(mic, .f18))]])
         XCTAssertEqual(controller(system).apply(wanted: [mic], busyKeyCodes: []).keys, [mic: .f18])
 
-        system.services[Self.external] = [.entry(entry(mic, .f17))]
+        system.services[Self.external] = [.entry(theirs(mic, .f17))]
         let attached = controller(system).apply(wanted: [mic], busyKeyCodes: [])
         XCTAssertEqual(attached.problems, [mic: .remappedElsewhere], "remapped elsewhere: the shortcut is off")
 
@@ -672,6 +690,14 @@ final class SpecialKeyMappingTests: XCTestCase {
                                             entry: { $0.entry }, make: { .entry($0) })
         XCTAssertEqual(merged, [.opaque("x"), .entry(capsToEscape), .entry(entry(mic, .f19)), .entry(entry(dnd, .f18))],
                        "an entry already present is not added twice")
+
+        // Blocking 2 (review 3): an untagged item identical to Voice Hub's
+        // entry is someone else's and is never removed.
+        let mixed: [Item] = [.entry(theirs(mic, .f20)), .entry(entry(mic, .f20))]
+        XCTAssertEqual(SpecialKeyMapper.merge(mixed, remove: [entry(mic, .f20)], add: [],
+                                              entry: { $0.entry }, make: { .entry($0) }),
+                       [.entry(theirs(mic, .f20))])
+        XCTAssertNotEqual(theirs(mic, .f20), entry(mic, .f20))
     }
 
     /// The review's case: the Mic → F18 workaround is in place and an
@@ -679,7 +705,7 @@ final class SpecialKeyMappingTests: XCTestCase {
     /// that slot is a special key, so the mapping is never touched, and the
     /// slot keeps F18 when the workaround is gone again (no move to F20).
     func testAnF18ShortcutNextToTheWorkaroundStaysF18() {
-        let workaround = entry(mic, .f18)
+        let workaround = theirs(mic, .f18)
         let system = FakeKeyMapping([.entry(workaround)])
         let f18 = MappingFunctionKey.f18.carbonKeyCode
         let result = controller(system).apply(wanted: [], busyKeyCodes: [f18])
@@ -694,14 +720,269 @@ final class SpecialKeyMappingTests: XCTestCase {
         XCTAssertEqual(record, [])
     }
 
+    // MARK: - Recording (#6, review 3)
+
+    /// Review 3, blocking 1: while a slot records, special keys are sent to
+    /// recording-only keys, never to an F13–F20 key, so an F-key press (a
+    /// real key, or a mouse button sending one) always records that F-key.
+    func testRecordingTargetsAreFixedAndNeverFKeys() {
+        XCTAssertEqual(mic.recordingTarget.hidUsage, 0x7_0000_0085, "keypad comma")
+        XCTAssertEqual(dnd.recordingTarget.hidUsage, 0x7_0000_0087, "International1")
+        XCTAssertEqual(spotlight.recordingTarget.hidUsage, 0x7_0000_0089, "International3")
+        XCTAssertEqual(SpecialKey.allCases.map(\.recordingTarget.carbonKeyCode), [0x5F, 0x5E, 0x5D])
+        XCTAssertEqual(Set(SpecialKey.allCases.map(\.recordingTarget)).count, 3, "one target per key")
+        let fKeyUsages = Set(MappingFunctionKey.allCases.map(\.hidUsage))
+        let fKeyCodes = Set(MappingFunctionKey.allCases.map(\.carbonKeyCode))
+        for target in RecordingTargetKey.allCases {
+            XCTAssertFalse(fKeyUsages.contains(target.hidUsage))
+            XCTAssertFalse(fKeyCodes.contains(target.carbonKeyCode))
+            XCTAssertNotEqual(target.hidUsage, 0x7_0000_0064, "never the ISO key next to left Shift")
+        }
+
+        // Whatever is assigned, the key codes a press is taken for are only
+        // recording targets.
+        let system = FakeKeyMapping([.entry(capsToEscape)])
+        let controller = controller(system)
+        controller.apply(wanted: [mic, dnd], busyKeyCodes: [])
+        let recording = controller.apply(wanted: [mic, dnd], busyKeyCodes: [], recording: true)
+        XCTAssertEqual(recording.recordable, [mic, dnd, spotlight])
+        XCTAssertEqual(recording.recordableKeyCodes, [0x5F: mic, 0x5E: dnd, 0x5D: spotlight])
+        XCTAssertTrue(Set(recording.recordableKeyCodes.keys).isDisjoint(with: fKeyCodes))
+        XCTAssertEqual(SpecialKeyMappingPlan().recordableKeyCodes, [:], "nothing outside recording")
+        XCTAssertEqual(controller.apply(wanted: [mic, dnd], busyKeyCodes: []).recordable, [])
+    }
+
+    /// While a slot records, every special key is sent to its recording
+    /// target, assigned or not, so a press reaches the recorder; the assigned
+    /// ones keep their F-keys in the plan. A key reusing someone else's
+    /// mapping keeps it and is not recordable by press (its F-key may be a
+    /// real key). However recording ends (a key assigned, or Esc, Settings
+    /// closed, focus lost, a refusal then Esc: all plan without recording),
+    /// only the assigned keys stay mapped, on their F-keys.
+    func testWhileRecordingEverySpecialKeyCanBePressedThenOnlyAssignedOnesStay() {
+        let workaround = theirs(mic, .f18)
+        for assigning in [true, false] {
+            let system = FakeKeyMapping([.entry(capsToEscape), .entry(workaround)])
+            let controller = controller(system)
+            XCTAssertEqual(controller.apply(wanted: [spotlight], busyKeyCodes: []).keys, [spotlight: .f20])
+
+            let recording = controller.apply(wanted: [spotlight], busyKeyCodes: [], recording: true)
+            XCTAssertEqual(recording.keys, [spotlight: .f20], "the assigned key keeps F20, saved in its shortcut")
+            XCTAssertEqual(recording.recordable, [spotlight, dnd], "the Mic key reuses the workaround")
+            XCTAssertEqual(recording.recordableKeyCodes, [spotlight.recordingTarget.carbonKeyCode: spotlight,
+                                                          dnd.recordingTarget.carbonKeyCode: dnd],
+                           "pressing the Mic key sends F18 and records F18: it may be a real key")
+            XCTAssertEqual(system.entries, [capsToEscape, workaround, recordingEntry(spotlight), recordingEntry(dnd)])
+            XCTAssertFalse(system.entries.contains(entry(spotlight, .f20)), "F20 is free of special keys while recording")
+
+            let ended: SpecialKeyMappingPlan
+            if assigning {
+                // Do Not Disturb pressed and assigned (still recording while
+                // the slot is set), then recording ends.
+                let set = controller.apply(wanted: [spotlight, dnd], busyKeyCodes: [], recording: true)
+                XCTAssertEqual(set.keys, [spotlight: .f20, dnd: .f19], "never a recording target")
+                ended = controller.apply(wanted: [spotlight, dnd], busyKeyCodes: [])
+                XCTAssertEqual(ended.keys, [spotlight: .f20, dnd: .f19])
+                XCTAssertEqual(system.entries, [capsToEscape, workaround, entry(spotlight, .f20), entry(dnd, .f19)])
+                XCTAssertEqual(Set(record), [entry(spotlight, .f20), entry(dnd, .f19)])
+            } else {
+                ended = controller.apply(wanted: [spotlight], busyKeyCodes: [])
+                XCTAssertEqual(ended.keys, [spotlight: .f20])
+                XCTAssertEqual(system.entries, [capsToEscape, workaround, entry(spotlight, .f20)],
+                               "someone else's mappings stay as they were")
+                XCTAssertEqual(record, [entry(spotlight, .f20)])
+            }
+            XCTAssertEqual(ended.recordable, [])
+            XCTAssertEqual(ended.stillMapped, [])
+        }
+    }
+
+    /// An assigned key keeps its own F-key through recording, even when an
+    /// earlier F-key in the search order is free by then, and a key chosen
+    /// while recording never takes it. Its shortcut's saved F-key is never a
+    /// recording target.
+    func testAnAssignedKeyKeepsItsFKeyThroughRecording() {
+        let system = FakeKeyMapping(services: [Self.keyboard: []])
+        let controller = controller(system)
+        let f20 = MappingFunctionKey.f20.carbonKeyCode
+        XCTAssertEqual(controller.apply(wanted: [mic], busyKeyCodes: [f20]).keys, [mic: .f19])
+
+        // F20 is free again (that shortcut was cleared); a slot records.
+        let recording = controller.apply(wanted: [mic], busyKeyCodes: [], recording: true)
+        XCTAssertEqual(recording.keys, [mic: .f19])
+        let recordingEntries = SpecialKey.allCases.map(recordingEntry)
+        XCTAssertEqual(system.entries, recordingEntries)
+
+        // A keyboard plugged in while recording: planned again, still F19.
+        system.services[Self.external] = []
+        let replanned = controller.apply(wanted: [mic], busyKeyCodes: [], recording: true)
+        XCTAssertEqual(replanned.keys, [mic: .f19])
+        XCTAssertEqual(system.entries(Self.external), recordingEntries)
+
+        // Do Not Disturb chosen in the picker while recording.
+        let chosen = controller.apply(wanted: [mic, dnd], busyKeyCodes: [], recording: true)
+        XCTAssertEqual(chosen.keys, [mic: .f19, dnd: .f20], "F19 stays the Mic key's")
+
+        let ended = controller.apply(wanted: [mic, dnd], busyKeyCodes: [])
+        XCTAssertEqual(ended.keys, [mic: .f19, dnd: .f20])
+        for service in [Self.keyboard, Self.external] {
+            XCTAssertEqual(system.entries(service), [entry(mic, .f19), entry(dnd, .f20)])
+        }
+    }
+
+    /// A recording target that someone else's mapping uses, as source or
+    /// destination, on any keyboard, is not used: that key can only be
+    /// chosen in the picker while recording, and an assigned one stays on
+    /// its F-key.
+    func testRecordingTargetsTouchedByAForeignMappingAreSkipped() {
+        let keypadCommaAway = KeyMappingEntry(src: mic.recordingTarget.hidUsage, dst: capsToEscape.dst)
+        let capsToRo = KeyMappingEntry(src: capsToEscape.src, dst: dnd.recordingTarget.hidUsage)
+        let system = FakeKeyMapping(services: [Self.keyboard: [.entry(keypadCommaAway)], Self.external: [.entry(capsToRo)]])
+        let controller = controller(system)
+        XCTAssertEqual(controller.apply(wanted: [mic], busyKeyCodes: []).keys, [mic: .f20])
+
+        let recording = controller.apply(wanted: [mic], busyKeyCodes: [], recording: true)
+        XCTAssertEqual(recording.recordable, [spotlight])
+        XCTAssertEqual(recording.recordableKeyCodes, [spotlight.recordingTarget.carbonKeyCode: spotlight])
+        XCTAssertEqual(system.entries(Self.keyboard), [keypadCommaAway, entry(mic, .f20), recordingEntry(spotlight)])
+        XCTAssertEqual(system.entries(Self.external), [capsToRo, entry(mic, .f20), recordingEntry(spotlight)])
+
+        controller.apply(wanted: [mic], busyKeyCodes: [])
+        XCTAssertEqual(system.entries(Self.keyboard), [keypadCommaAway, entry(mic, .f20)])
+        XCTAssertEqual(system.entries(Self.external), [capsToRo, entry(mic, .f20)])
+    }
+
+    /// Review 3, follow-up 2: a keyboard ignores the removal of a key sent to
+    /// its recording target, never assigned. The plan says the key is still
+    /// mapped (Settings says so under Macros), the record keeps the entry,
+    /// and a later plan with that keyboard working takes it out and clears it.
+    func testAKeptRecordingMappingIsReportedThenCleared() {
+        let system = FakeKeyMapping(services: [Self.keyboard: [], Self.external: [.entry(capsToEscape)]])
+        let controller = controller(system)
+        controller.apply(wanted: [], busyKeyCodes: [], recording: true)
+        XCTAssertEqual(system.entries(Self.external), [capsToEscape, recordingEntry(mic), recordingEntry(dnd), recordingEntry(spotlight)])
+
+        system.ignoring = [Self.external]
+        let ended = controller.apply(wanted: [], busyKeyCodes: [])
+        XCTAssertEqual(ended.stillMapped, [mic, dnd, spotlight])
+        XCTAssertEqual(ended.problems, [:])
+        XCTAssertEqual(system.entries(Self.keyboard), [])
+        XCTAssertEqual(records, [Self.external: [recordingEntry(mic), recordingEntry(dnd), recordingEntry(spotlight)]],
+                       "kept for a retry")
+
+        system.ignoring = []
+        let retried = controller.apply(wanted: [], busyKeyCodes: [])
+        XCTAssertEqual(retried.stillMapped, [])
+        XCTAssertEqual(system.entries(Self.external), [capsToEscape])
+        XCTAssertEqual(records, [:])
+    }
+
+    /// A keyboard refusing the switch to recording targets: those keys are
+    /// not recordable by press (a press is refused like any plain key), and
+    /// an assigned one keeps its F-key for when recording ends.
+    func testARecordingTargetThatDidNotLandIsNotRecordable() {
+        let system = FakeKeyMapping(services: [Self.keyboard: [], Self.external: []])
+        let controller = controller(system)
+        controller.apply(wanted: [mic], busyKeyCodes: [MappingFunctionKey.f20.carbonKeyCode])
+        system.failing = [Self.external]
+        let recording = controller.apply(wanted: [mic], busyKeyCodes: [], recording: true)
+        XCTAssertEqual(recording.recordable, [])
+        XCTAssertEqual(recording.problems, [mic: .unavailable])
+        system.failing = []
+        XCTAssertEqual(controller.apply(wanted: [mic], busyKeyCodes: []).keys, [mic: .f19], "back on its own F-key")
+        XCTAssertEqual(system.entries(Self.external), [entry(mic, .f19)])
+    }
+
+    // MARK: - Voice Hub's tag (review 3, blocking 2)
+
+    /// The review's case: a workaround (a login item, or anything else)
+    /// writes the very remap Voice Hub writes, Mic → F20 (the first free
+    /// key) or Mic → F18. Whichever starts first, and whether it replaces
+    /// every keyboard's list or one keyboard's, Clear and Quit right after it
+    /// (no replan in between) leave its entry where it wrote it: an entry
+    /// without Voice Hub's tag is never Voice Hub's. Voice Hub's own entry
+    /// on another keyboard is still removed.
+    func testClearOrQuitNeverRemovesAWorkaroundThatWroteTheSameRemap() {
+        enum Write: CaseIterable { case wholeList, oneKeyboard }
+        let f19 = MappingFunctionKey.f19.carbonKeyCode, f20 = MappingFunctionKey.f20.carbonKeyCode
+        for (target, busy) in [(MappingFunctionKey.f20, Set<UInt32>()), (.f18, [f20, f19])] {
+            for voiceHubFirst in [true, false] {
+                for write in Write.allCases {
+                    for quit in [false, true] {
+                        let label = "\(target.name), \(voiceHubFirst ? "Voice Hub first" : "workaround first"), \(write), \(quit ? "quit" : "clear")"
+                        ThrowawayDefaults.remove(suite)
+                        let throwaway = ThrowawayDefaults.make("VoiceHub.SpecialKeyMappingTests")
+                        defaults = throwaway.0
+                        suite = throwaway.1
+                        let system = FakeKeyMapping(services: [Self.keyboard: [], Self.external: []])
+                        let workaround = theirs(mic, target)
+                        func workaroundWrites() {
+                            switch write {
+                            case .wholeList:
+                                for service in system.services.keys { system.services[service] = [.entry(workaround)] }
+                            case .oneKeyboard:
+                                system.services[Self.keyboard] = [.entry(workaround)]
+                            }
+                        }
+                        let controller = controller(system)
+                        if !voiceHubFirst { workaroundWrites() }
+                        XCTAssertEqual(controller.apply(wanted: [mic], busyKeyCodes: busy).keys, [mic: target], label)
+                        if voiceHubFirst { workaroundWrites() }
+
+                        if quit {
+                            XCTAssertTrue(controller.removeAll(), label)
+                        } else {
+                            let cleared = controller.apply(wanted: [], busyKeyCodes: busy)
+                            XCTAssertEqual(cleared.stillMapped, [], label)
+                        }
+                        XCTAssertEqual(system.entries(Self.keyboard), [workaround], "\(label): the workaround's entry stays")
+                        XCTAssertEqual(system.entries(Self.external), write == .wholeList ? [workaround] : [],
+                                       "\(label): Voice Hub's own entry is gone, the workaround's stays")
+                        XCTAssertEqual(records, [:], label)
+                    }
+                }
+            }
+        }
+    }
+
+    /// An entry identical to Voice Hub's but without the tag is reused like
+    /// any workaround: no duplicate is added next to it, and an entry of
+    /// Voice Hub's next to it is the one taken out.
+    func testAnUntaggedTwinIsReusedAndOnlyOurEntryGoes() {
+        let system = FakeKeyMapping([.entry(entry(mic, .f20)), .entry(theirs(mic, .f20))])
+        SpecialKeyMappingRecord.save([Self.keyboard: [entry(mic, .f20)]], session: Self.session, to: defaults)
+        let result = controller(system).apply(wanted: [mic], busyKeyCodes: [])
+        XCTAssertEqual(result.keys, [mic: .f20])
+        XCTAssertEqual(result.reused, [mic])
+        XCTAssertEqual(system.entries, [theirs(mic, .f20)], "ours goes: the workaround's handles the key")
+        XCTAssertEqual(record, [])
+        XCTAssertTrue(controller(system).removeAll())
+        XCTAssertEqual(system.entries, [theirs(mic, .f20)])
+    }
+
+    /// A record saved before the tag existed reads as untagged entries, which
+    /// never make anything Voice Hub's.
+    func testARecordWithoutTheTagNamesNothing() throws {
+        let old = #"{"session":"boot-1","services":{"268435457":[{"src":51539607759,"dst":30064771183}]}}"#
+        defaults.set(Data(old.utf8), forKey: SpecialKeyMappingRecord.defaultsKey)
+        XCTAssertEqual(record, [theirs(mic, .f20)])
+        let system = FakeKeyMapping([.entry(theirs(mic, .f20))])
+        XCTAssertTrue(controller(system).removeAll())
+        XCTAssertEqual(system.entries, [theirs(mic, .f20)])
+
+        let data = try JSONEncoder().encode(entry(mic, .f20))
+        XCTAssertEqual(try JSONDecoder().decode(KeyMappingEntry.self, from: data), entry(mic, .f20), "the tag is saved")
+    }
+
     // MARK: - Wiring (source check: the app itself does not build on Linux)
 
-    /// Review 1, finding 1: a key press while recording is recorded as the
-    /// key pressed. An F13–F20 press can be a remapped special key, a real
-    /// F-key or a mouse button, and the event does not say which, so the
-    /// recorder must never turn it into a special key. The Special key picker
-    /// (`chooseSpecialKey`) is the only way to choose one.
-    func testRecordingAKeyPressNeverRecordsASpecialKey() throws {
+    /// While a slot records, pressing a special key records it (#6): the
+    /// recorder passes the press through the pure rule with the recording
+    /// targets Voice Hub itself mapped for this recording, and nothing else.
+    /// There is no lookup from a pressed F-key back to a special key (review
+    /// 1: a real F18 next to the workaround stays F18; review 3: a mouse
+    /// button sending F19 stays F19).
+    func testRecordingAPressRecordsTheSpecialKeyOnlyThroughVoiceHubsOwnMapping() throws {
         let sources = URL(fileURLWithPath: #filePath).resolvingSymlinksInPath()
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Sources/VoiceCore")
@@ -715,26 +996,69 @@ final class SpecialKeyMappingTests: XCTestCase {
         }
         let state = try read("VoiceAppState.swift")
         let capture = try body(state, from: "func beginMacroCapture(", to: "\n    }\n")
-            .split(separator: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
-            .joined(separator: "\n")
-        XCTAssertTrue(capture.contains("MacroBindings.keyPress(keyCode: UInt32(event.keyCode)"),
-                      "the press goes through the pure rule, as pressed")
-        for word in ["special", "Special", "macroShortcutRefusal", "readServices"] {
-            XCTAssertFalse(capture.contains(word), "recording must not consult special keys or the key mapping: \(word)")
-        }
-        let choose = try body(state, from: "func chooseSpecialKey(", to: "\n    }\n")
-        XCTAssertEqual(state.components(separatedBy: ".special(").count - 1, 1, "one place makes a special key")
-        XCTAssertTrue(choose.contains("HotkeyConfig.special(key)"), "and it is the picker")
+        XCTAssertTrue(capture.contains("listening: captureSpecialKeys"), "the press goes through the pure rule")
+        XCTAssertTrue(capture.contains("chooseSpecialKey("), "a special key is assigned the way the picker does it")
+        XCTAssertFalse(capture.contains("readServices"), "the recorder never reads the mapping itself")
+        XCTAssertEqual(state.components(separatedBy: "captureSpecialKeys = ").count - 1, 1, "set in one place")
+        XCTAssertTrue(state.contains("captureSpecialKeys = capturingMacro == nil ? [:] : plan.recordableKeyCodes"),
+                      "only from Voice Hub's own mapping, only while recording")
+        let apply = try body(state, from: "private func applySpecialKeyMappings(", to: "\n    }\n")
+        XCTAssertTrue(apply.contains("apply(wanted: macroBindings.specialKeys,"),
+                      "only assigned keys are wanted: an unassigned key takes no F-key")
+        XCTAssertTrue(apply.contains("recording: capturingMacro != nil"))
 
-        let macros = try read("Macros.swift")
-        let rule = try body(macros, from: "static func keyPress(", to: "\n    }\n")
-        XCTAssertFalse(rule.contains("special"), "the pure rule records the key code and modifiers only")
+        // Every way recording ends plans again without recording: Esc, a
+        // key recorded, the picker, Settings closing or changing page, and
+        // Voice Hub no longer active (follow-up 1).
+        let end = try body(state, from: "func endMacroCapture() {", to: "\n    }\n")
+        let cleared = try XCTUnwrap(end.range(of: "capturingMacro = nil"))
+        let replanned = try XCTUnwrap(end.range(of: "applySpecialKeyMappings()"))
+        XCTAssertLessThan(cleared.lowerBound, replanned.lowerBound)
+        XCTAssertTrue(end.contains("for observer in captureFocusObservers { observer.center.removeObserver(observer.token) }"))
+        XCTAssertTrue(capture.contains("if event.keyCode == UInt16(kVK_Escape) {\n                endMacroCapture()"))
+        XCTAssertTrue(capture.contains("NSApplication.didResignActiveNotification"))
+        XCTAssertTrue(capture.contains("[weak self] _ in self?.endMacroCapture()"))
+        XCTAssertTrue(capture.contains("NSWorkspace.didActivateApplicationNotification"))
+        XCTAssertEqual(state.components(separatedBy: "captureFocusObservers = [\n").count - 1, 1, "registered in beginMacroCapture only")
+        XCTAssertTrue(capture.contains("captureFocusObservers = [\n"))
+        // Review 4: the recording is tied to its window, and a press in
+        // another window ends it and is left to that window.
+        XCTAssertTrue(capture.contains("captureWindow = window"))
+        XCTAssertTrue(capture.contains("captureFocusObservers += Self.observeCaptureWindow(window) { [weak self] in self?.endMacroCapture() }"))
+        XCTAssertTrue(capture.contains("guard Self.captureTakes(keyPressIn: event.window, recordingIn: captureWindow) else {\n                endMacroCapture()"))
+        XCTAssertTrue(end.contains("captureWindow = nil"))
+        let choose = try body(state, from: "func chooseSpecialKey(", to: "\n    }\n")
+        XCTAssertTrue(choose.contains("if macroBindings.shortcut(slot)?.special == key {\n            endMacroCapture()\n            return"),
+                      "the slot's own key is kept as it is, its F-key included")
+        // A key is saved only once its F-key entry landed: saving ends the
+        // recording first (recording targets out, F-keys back), and a key
+        // refused then is listened for again with the reason.
+        let save = try body(state, from: "func setMacroShortcut(", to: "\n    }\n")
+        XCTAssertTrue(save.contains("{\n        endMacroCapture()\n        let previous = macroBindings"),
+                      "the recording ends before the mapping is planned for the save")
+        XCTAssertTrue(choose.contains("if let refusal = setMacroShortcut(shortcut, for: slot) {\n            beginMacroCapture(slot, in: window)\n            macroCaptureRefusal = refusal"))
+        let settings = try read("SettingsSection.swift")
+        XCTAssertTrue(settings.contains(".onDisappear { pane.close(); appState.endMacroCapture();"))
 
         let names = try FileManager.default.contentsOfDirectory(atPath: sources.path).filter { $0.hasSuffix(".swift") }
         for name in names {
             XCTAssertFalse(try read(name).contains("specialKey(sending"),
                            "\(name): no lookup from a pressed F-key back to a special key")
         }
+    }
+
+    /// Review 3, follow-up 2: a kept recording mapping has no slot, so
+    /// Settings reports it under Macros (in the warning style of the slot
+    /// notes), and the diagnostic log names it.
+    func testAKeptRecordingMappingIsShownUnderMacrosAndLogged() throws {
+        let sources = URL(fileURLWithPath: #filePath).resolvingSymlinksInPath()
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/VoiceCore")
+        let state = try String(contentsOf: sources.appendingPathComponent("VoiceAppState.swift"), encoding: .utf8)
+        XCTAssertTrue(state.contains("specialKeysKeptMapped = MacroBindings.specialKeysKeptMapped(plan.stillMapped, leftMapped: specialKeysLeftMapped)"))
+        XCTAssertTrue(state.contains("a keyboard kept Voice Hub's mapping after recording"))
+        let settings = try String(contentsOf: sources.appendingPathComponent("SettingsSection.swift"), encoding: .utf8)
+        XCTAssertTrue(settings.contains("ForEach(appState.specialKeysKeptMapped, id: \\.self) { key in\n                    StatusLine(.warning, verbatim: SpecialKeyMessage.stillMapped(shown: key.titleKey).localized)"))
     }
 
     /// The mapping is applied only by the running app: started once at launch
@@ -829,7 +1153,7 @@ final class SpecialKeyMappingTests: XCTestCase {
         keys.append(SpecialKeyMessage.alsoUsed("", by: "").format)
         keys.append(SpecialKeyMessage.stillMapped(shown: "").format)
         keys += ["Special key", "Choose a key",
-                 "For the Mic, Do Not Disturb or Spotlight key, click a slot, then choose the key under Special key. While such a key is assigned, its macOS function does not work. It works again when you clear the shortcut or quit Voice Hub."]
+                 "For the Mic, Do Not Disturb or Spotlight key, click a slot, then press the key (or choose it under Special key). While such a key is assigned, its macOS function does not work. It works again when you clear the shortcut or quit Voice Hub."]
         for key in keys {
             XCTAssertEqual(en[key], key, "English entry for \(key)")
             let french = try XCTUnwrap(fr[key], "French entry for \(key)")
