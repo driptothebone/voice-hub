@@ -24,7 +24,6 @@ final class SpeechServerPathRoutingTests: XCTestCase {
 
     override func tearDown() {
         apps.forEach { $0.settle() }
-        apps.forEach { assertNothingReachedThePlatform($0.defaults) }
         apps.forEach { $0.close() }
         apps = []
         network.stop()
@@ -75,6 +74,22 @@ final class SpeechServerPathRoutingTests: XCTestCase {
     }
 
     private func via(_ host: String, _ step: ServerPathStep) -> ServerPath { ServerPath(host: host, step: step) }
+
+    // MARK: The fixture's own check
+
+    /// #34: an app closed before `tearDown` is checked as it closes. Here the
+    /// platform's preferences get the list the app wrote, as if it had gone
+    /// back to them: closing it early reports that key.
+    func testAnAppClosedEarlyReportsAWriteThatReachedThePlatform() throws {
+        let app = try app([Self.bound()])
+        XCTAssertEqual(app.defaults.keysOnThePlatform, [], "the app wrote only to memory")
+        var reported: [String] = []
+        app.defaults.reportPlatformWrite = { reported.append($0) }
+        ThrowawayDefaults.open(app.suite).set(try XCTUnwrap(app.listBytes), forKey: SpeechServerSettingsStore.serversKey)
+        app.close()
+        XCTAssertEqual(reported, [SpeechServerSettingsStore.serversKey])
+        XCTAssertTrue(ThrowawayDefaults.isRemoved(app.suite))
+    }
 
     // MARK: The design's cases
 

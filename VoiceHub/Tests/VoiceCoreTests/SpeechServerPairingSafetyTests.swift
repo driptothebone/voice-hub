@@ -71,15 +71,17 @@ final class SpeechServerPairingSafetyTests: XCTestCase {
     private let oldKey = "vhk_old0001_oldSecretThatTheServerRevokes0123456"
 
     private var network: PathTestNetwork!
-    private var bench: PairBench!
+    /// Every bench the test started, so one replaced by the next is still
+    /// checked and closed (#34); `PairBench.close` checks each.
+    private var benches: [PairBench] = []
 
     override func setUpWithError() throws {
         network = try PathTestNetwork()
     }
 
     override func tearDown() {
-        assertNothingReachedThePlatform(bench?.defaults)
-        bench?.close()
+        benches.forEach { $0.close() }
+        benches = []
         network?.stop()
     }
 
@@ -97,7 +99,8 @@ final class SpeechServerPairingSafetyTests: XCTestCase {
 
     private func start(_ servers: [SpeechServer] = [], keys: [String: String] = [:],
                        storage: TestDefaults.Storage = .memory) throws -> PairBench {
-        bench = try PairBench(network: network, servers: servers, keys: keys, storage: storage)
+        let bench = try PairBench(network: network, servers: servers, keys: keys, storage: storage)
+        benches.append(bench)
         return bench
     }
 

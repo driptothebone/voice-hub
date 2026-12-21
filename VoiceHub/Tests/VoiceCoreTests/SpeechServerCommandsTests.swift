@@ -19,7 +19,9 @@ final class SpeechServerCommandsTests: XCTestCase {
     private let otherKey = "vhk_other080_secondServersSecret987654321"
 
     private var network: PathTestNetwork!
-    private var bench: PairBench!
+    /// Every bench the test started, so one replaced by the next is still
+    /// checked and closed (#34); `PairBench.close` checks each.
+    private var benches: [PairBench] = []
     private var forgotten: [String] = []
     private var browser: FakeServerBrowser?
 
@@ -30,8 +32,8 @@ final class SpeechServerCommandsTests: XCTestCase {
     }
 
     override func tearDown() {
-        assertNothingReachedThePlatform(bench?.defaults)
-        bench?.close()
+        benches.forEach { $0.close() }
+        benches = []
         network?.stop()
     }
 
@@ -40,10 +42,12 @@ final class SpeechServerCommandsTests: XCTestCase {
     /// The bench keeps its preferences only in memory (`PairBench`'s
     /// default, `TestDefaults`, #29): these tests are about the commands, not
     /// about persistence, so a write the preferences daemon drops, or a flush
-    /// it fails, on a loaded machine can't change their result. `tearDown`
-    /// checks that nothing reached the platform's preferences.
+    /// it fails, on a loaded machine can't change their result. Each bench
+    /// checks that nothing reached the platform's preferences when it
+    /// closes, in the test or in `tearDown` (#34).
     private func start(_ servers: [SpeechServer] = [], keys: [String: String] = [:]) throws -> PairBench {
-        bench = try PairBench(network: network, servers: servers, keys: keys)
+        let bench = try PairBench(network: network, servers: servers, keys: keys)
+        benches.append(bench)
         return bench
     }
 
@@ -806,6 +810,21 @@ final class SpeechServerCommandsTests: XCTestCase {
             XCTAssertEqual(recorded(app), ["a-1"], "still recorded: the next change deletes it")
             app.close()
         }
+    }
+
+    /// #34: a bench closed before `tearDown`, as each one in the test above,
+    /// is checked as it closes. Here the platform's preferences get the list
+    /// the bench wrote, as if the bench had gone back to them: closing it
+    /// early reports that key, and the suite is still removed.
+    func testABenchClosedEarlyReportsAWriteThatReachedThePlatform() throws {
+        let app = try start([bound("a-1")], keys: ["a-1": savedKey])
+        XCTAssertEqual(app.defaults.keysOnThePlatform, [], "the bench wrote only to memory")
+        var reported: [String] = []
+        app.defaults.reportPlatformWrite = { reported.append($0) }
+        ThrowawayDefaults.open(app.suite).set(try XCTUnwrap(app.listBytes), forKey: SpeechServerSettingsStore.serversKey)
+        app.close()
+        XCTAssertEqual(reported, [SpeechServerSettingsStore.serversKey])
+        XCTAssertTrue(ThrowawayDefaults.isRemoved(app.suite))
     }
 
     /// Finding 2's record, as the writer puts it together: every item
