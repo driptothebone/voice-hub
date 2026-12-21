@@ -235,9 +235,12 @@ final class MacrosTests: XCTestCase {
 
     /// While a slot records, Voice Hub sends each special key to its
     /// recording target; an unmodified press of that target records the
-    /// special key (without the target's key code). With ⌘, ⌥ or ⌃ it is
-    /// the ordinary shortcut it always was, and with ⇧ alone it is refused
-    /// as before.
+    /// special key (without the target's key code). With ⌘, ⌥, ⌃ or ⇧ it is
+    /// refused (#33): saved as the target, the chord would never fire once
+    /// recording ends. From a Japanese (JIS) keyboard, which has keys of its
+    /// own on the targets, a press is never the special key: alone it is
+    /// refused, pointing at the Special key menu, and with ⌘, ⌥ or ⌃ it is
+    /// the ordinary shortcut it always was.
     func testPressingASpecialKeyWhileRecordingRecordsIt() {
         let listening = SpecialKeyMapper.plan(wanted: [], current: [1: []], owned: [:], busyKeyCodes: [],
                                               recording: true).recordableKeyCodes
@@ -251,11 +254,22 @@ final class MacrosTests: XCTestCase {
             XCTAssertNotEqual(pressed.keyCode, code, "the recording target is never saved as its key")
             XCTAssertNotNil(MappingFunctionKey(carbonKeyCode: pressed.keyCode), "an older build sees a function key")
 
-            for mods in [cmdKey, optionKey, controlKey, cmdKey | shiftKey] {
+            for mods in [cmdKey, optionKey, controlKey, shiftKey, cmdKey | shiftKey] {
                 XCTAssertEqual(MacroBindings.keyPress(keyCode: code, modifiers: UInt32(mods), listening: listening),
-                               .record(key(Int(code), mods)), "\(special) with modifiers \(mods): an ordinary shortcut")
+                               .refused(.withModifiers(shown: special.titleKey)),
+                               "\(special) with modifiers \(mods): refused, never saved as its recording target")
             }
-            XCTAssertEqual(MacroBindings.keyPress(keyCode: code, modifiers: UInt32(shiftKey), listening: listening),
+
+            // The same key codes from a JIS keyboard: ¥, ろ or keypad comma.
+            XCTAssertEqual(MacroBindings.keyPress(keyCode: code, modifiers: 0, listening: listening, fromJISKeyboard: true),
+                           .refused(.chooseOnJISKeyboard))
+            for mods in [cmdKey, optionKey, controlKey, cmdKey | shiftKey] {
+                XCTAssertEqual(MacroBindings.keyPress(keyCode: code, modifiers: UInt32(mods), listening: listening,
+                                                      fromJISKeyboard: true),
+                               .record(key(Int(code), mods)), "JIS key with modifiers \(mods): an ordinary shortcut")
+            }
+            XCTAssertEqual(MacroBindings.keyPress(keyCode: code, modifiers: UInt32(shiftKey), listening: listening,
+                                                  fromJISKeyboard: true),
                            .keepListening(.needsModifier))
         }
         // A target is only taken for the key Voice Hub sent to it.
@@ -503,19 +517,77 @@ final class MacrosTests: XCTestCase {
 
         var cleared = before
         cleared.set(nil, for: stopSpeech)
-        XCTAssertEqual(cleared.specialKeysLeftMapped([:], before: before, stillMapped: [.mic]), [.mic: stopSpeech])
-        XCTAssertEqual(cleared.specialKeysLeftMapped([:], before: before, stillMapped: []), [:], "removed everywhere")
+        XCTAssertEqual(cleared.specialKeysLeftMapped([:], before: before, stillMapped: [.mic], mapped: []), [.mic: stopSpeech])
+        XCTAssertEqual(cleared.specialKeysLeftMapped([:], before: before, stillMapped: [], mapped: []), [:], "removed everywhere")
 
         var replaced = before
         replaced.set(key(kVK_F20), for: pauseResume)
-        XCTAssertEqual(replaced.specialKeysLeftMapped([:], before: before, stillMapped: [.spotlight]), [.spotlight: pauseResume],
+        XCTAssertEqual(replaced.specialKeysLeftMapped([:], before: before, stillMapped: [.spotlight], mapped: []), [.spotlight: pauseResume],
                        "replaced by an ordinary shortcut")
 
         // A later change (or a keyboard plugged in or out) keeps the note
         // while the key is still mapped and drops it once it is not.
         let noted: [SpecialKey: MacroSlot] = [.mic: stopSpeech]
-        XCTAssertEqual(cleared.specialKeysLeftMapped(noted, before: cleared, stillMapped: [.mic]), noted)
-        XCTAssertEqual(cleared.specialKeysLeftMapped(noted, before: cleared, stillMapped: []), [:])
-        XCTAssertEqual(before.specialKeysLeftMapped([:], before: before, stillMapped: []), [:], "nothing changed")
+        XCTAssertEqual(cleared.specialKeysLeftMapped(noted, before: cleared, stillMapped: [.mic], mapped: []), noted)
+        XCTAssertEqual(cleared.specialKeysLeftMapped(noted, before: cleared, stillMapped: [], mapped: []), [:])
+        XCTAssertEqual(before.specialKeysLeftMapped([:], before: before, stillMapped: [], mapped: []), [:], "nothing changed")
+    }
+
+    /// #33, case 3: the Mic key was cleared from Stop speech while a keyboard
+    /// kept its mapping (noted there). Assigning it to Read selected text
+    /// then fails on a keyboard that ignores the write, so the change is
+    /// refused and rolled back. The note survives both plans: the attempt's
+    /// plan wants the Mic key, so it never names it in `stillMapped`.
+    func testARefusedReassignmentKeepsTheNoteOfAKeyAKeyboardKeptMapped() {
+        let stopSpeech = MacroSlot(.stopSpeech, 0)
+        let readSelection = MacroSlot(.readSelection, 0)
+        let cleared = MacroBindings.defaults
+        let noted: [SpecialKey: MacroSlot] = [.mic: stopSpeech]
+
+        // The attempt: the Mic key is wanted again and did not land.
+        var attempt = cleared
+        attempt.set(.special(.mic), for: readSelection)
+        let during = attempt.specialKeysLeftMapped(noted, before: cleared, stillMapped: [], mapped: [])
+        XCTAssertEqual(during, noted, "the refused assignment keeps the note")
+        // The rollback plans the old bindings again; the keyboard still
+        // keeps the entry, so the note stays on Stop speech.
+        XCTAssertEqual(cleared.specialKeysLeftMapped(during, before: cleared, stillMapped: [.mic], mapped: []), noted)
+
+        // The assignment landed: the key is in use again, no note.
+        XCTAssertEqual(attempt.specialKeysLeftMapped(noted, before: cleared, stillMapped: [], mapped: [.mic]), [:])
+        // A key that stays assigned and is unavailable (not this change's
+        // doing) keeps a note only while `stillMapped` names it.
+        XCTAssertEqual(attempt.specialKeysLeftMapped(noted, before: attempt, stillMapped: [], mapped: []), [:])
+    }
+
+    /// #33, case 4: the notes are saved, so after a relaunch a keyboard that
+    /// still refuses the removal keeps the warning on the slot the key
+    /// left; the first plan drops what the record no longer names.
+    func testNotesOfKeysAKeyboardKeptMappedSurviveARelaunch() {
+        let (defaults, cleanup) = freshDefaults()
+        defer { cleanup() }
+        XCTAssertEqual(MacroBindings.loadSpecialKeysLeftMapped(from: defaults), [:], "nothing saved")
+
+        let notes: [SpecialKey: MacroSlot] = [.mic: MacroSlot(.stopSpeech, 0), .spotlight: MacroSlot(.pauseResume, 1)]
+        MacroBindings.saveSpecialKeysLeftMapped(notes, to: defaults)
+        let loaded = MacroBindings.loadSpecialKeysLeftMapped(from: defaults)
+        XCTAssertEqual(loaded, notes)
+
+        // The launch's first plan: the record still names the Mic key only.
+        let bindings = MacroBindings.defaults
+        XCTAssertEqual(bindings.specialKeysLeftMapped(loaded, before: bindings, stillMapped: [.mic], mapped: []),
+                       [.mic: MacroSlot(.stopSpeech, 0)])
+
+        // Cleared once nothing is left to report.
+        MacroBindings.saveSpecialKeysLeftMapped([:], to: defaults)
+        XCTAssertNil(defaults.object(forKey: MacroBindings.leftMappedDefaultsKey))
+
+        // A note this build cannot read is left out; the rest is kept.
+        let mixed = #"[{"key":"mic","action":"stopSpeech","index":0},{"key":"globe","action":"stopSpeech","index":1},"# +
+            #"{"key":"dnd","action":"later","index":0},{"key":"spotlight","action":"pauseResume","index":7}]"#
+        defaults.set(Data(mixed.utf8), forKey: MacroBindings.leftMappedDefaultsKey)
+        XCTAssertEqual(MacroBindings.loadSpecialKeysLeftMapped(from: defaults), [.mic: MacroSlot(.stopSpeech, 0)])
+        defaults.set(Data("not json".utf8), forKey: MacroBindings.leftMappedDefaultsKey)
+        XCTAssertEqual(MacroBindings.loadSpecialKeysLeftMapped(from: defaults), [:])
     }
 }
