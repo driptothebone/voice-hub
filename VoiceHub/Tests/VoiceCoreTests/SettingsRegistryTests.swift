@@ -17,7 +17,7 @@ final class SettingsRegistryTests: XCTestCase {
     }
 
     override func tearDown() {
-        backend.removeThrowawayDefaults()
+        backend.close()
         backend = nil
         super.tearDown()
     }
@@ -515,9 +515,13 @@ final class SettingsRegistryTests: XCTestCase {
         }
     }
 
+    /// The list lives only in memory (`TestDefaults`, #34): this test is
+    /// about the registry reading the pane's store, not about persistence,
+    /// so a list write the preferences daemon drops on a loaded machine
+    /// can't change the order it checks (#16, #21, #29).
     func testTheSpeechEngineUsesTheSameStoreAsThePaneAndListsTheServersInOrder() throws {
-        let (defaults, suite) = ThrowawayDefaults.make("voicehub.server-registry")
-        defer { ThrowawayDefaults.remove(suite) }
+        let (defaults, suite) = ThrowawayDefaults.make("voicehub.server-registry") { TestDefaults(suite: $0, storage: .memory) }
+        defer { assertNothingReachedThePlatform(defaults); ThrowawayDefaults.remove(suite) }
         let store = SpeechServerSettingsStore(defaults: defaults)
         let studio = SpeechServer(id: "a1", name: "Studio Linux", host: "100.64.0.7")
         let laptop = SpeechServer(id: "b2", reportedName: "Laptop", host: "", port: 9001)
@@ -832,10 +836,17 @@ final class FakeSettingsBackend: SettingsBackend {
     var requireLocalKey = false
 
     // Speech servers
-    /// Throwaway preferences for the fake's own server store (#88).
-    private let throwaway = ThrowawayDefaults.make("voicehub.fake-settings-backend")
+    /// Throwaway preferences for the fake's own server store (#88), kept
+    /// only in memory (`TestDefaults`, #34): the registry tests are not
+    /// about persistence and must not depend on the preferences daemon.
+    private let throwaway = ThrowawayDefaults.make("voicehub.fake-settings-backend") { TestDefaults(suite: $0, storage: .memory) }
     lazy var serverStore = SpeechServerSettingsStore(defaults: throwaway.defaults)
-    func removeThrowawayDefaults() { ThrowawayDefaults.remove(throwaway.suite) }
+    /// Checks that nothing reached the platform's preferences, then removes
+    /// the suite. Again: nothing.
+    func close(file: StaticString = #filePath, line: UInt = #line) {
+        throwaway.defaults.checkNothingReachedThePlatform(file: file, line: line)
+        ThrowawayDefaults.remove(throwaway.suite)
+    }
     deinit { ThrowawayDefaults.remove(throwaway.suite) }
     var speechServerSettings: SpeechServerSettings { serverStore.load() }
     /// Waits for the list's owner, so off the main thread (as the control

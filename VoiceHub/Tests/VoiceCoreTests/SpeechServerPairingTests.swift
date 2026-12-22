@@ -14,15 +14,17 @@ final class SpeechServerPairingTests: XCTestCase {
     private let code = "K7QM2XFD"
 
     private var network: PathTestNetwork!
-    private var bench: PairBench!
+    /// Every bench the test started, so one replaced by the next is still
+    /// checked and closed (#34); `PairBench.close` checks each.
+    private var benches: [PairBench] = []
 
     override func setUpWithError() throws {
         network = try PathTestNetwork()
     }
 
     override func tearDown() {
-        assertNothingReachedThePlatform(bench?.defaults)
-        bench?.close()
+        benches.forEach { $0.close() }
+        benches = []
         network?.stop()
     }
 
@@ -37,7 +39,8 @@ final class SpeechServerPairingTests: XCTestCase {
     }
 
     private func start(_ servers: [SpeechServer] = [], keys: [String: String] = [:]) throws -> PairBench {
-        bench = try PairBench(network: network, servers: servers, keys: keys)
+        let bench = try PairBench(network: network, servers: servers, keys: keys)
+        benches.append(bench)
         return bench
     }
 
@@ -90,7 +93,7 @@ final class SpeechServerPairingTests: XCTestCase {
         let alone = try PathTestNetwork()
         alone.place(other, at: lan)
         let lonely = try PairBench(network: alone, servers: [])
-        defer { assertNothingReachedThePlatform(lonely.defaults); lonely.close() }
+        defer { lonely.close() }
         XCTAssertEqual(lonely.connect.pair(link([lan]), code: code), .refused(.otherDevice))
         XCTAssertEqual(other.log, ["GET /health", "GET /health"])
         XCTAssertNil(lonely.saved)
@@ -565,5 +568,10 @@ final class PairBench {
     var saved: SpeechServer? { store.load().servers.first }
     var listBytes: Data? { defaults.data(forKey: SpeechServerSettingsStore.serversKey) }
 
-    func close() { ThrowawayDefaults.remove(suite) }
+    /// Checks that nothing reached the platform's preferences (in memory),
+    /// then removes the suite (#34). Again: nothing.
+    func close(file: StaticString = #filePath, line: UInt = #line) {
+        if defaults.storage == .memory { defaults.checkNothingReachedThePlatform(file: file, line: line) }
+        ThrowawayDefaults.remove(suite)
+    }
 }

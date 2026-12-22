@@ -412,9 +412,12 @@ class ThrowawayDefaultsGuardTests(unittest.TestCase):
                      "VoiceHub/Tests/VoiceCoreTests/SpeechServerPersistenceTests.swift"):
             self.assertGreater(uses.get(path, 0), 0, path)
         registry = (ROOT / "VoiceHub/Tests/VoiceCoreTests/SettingsRegistryTests.swift").read_text(encoding="utf-8")
-        self.assertIn('ThrowawayDefaults.make("voicehub.fake-settings-backend")', registry)
-        self.assertIn('ThrowawayDefaults.make("voicehub.server-registry")', registry)
-        self.assertIn("backend.removeThrowawayDefaults()", registry)
+        # In memory since #34, checked against the platform before removal.
+        memory = '{ TestDefaults(suite: $0, storage: .memory) }'
+        self.assertIn(f'ThrowawayDefaults.make("voicehub.fake-settings-backend") {memory}', registry)
+        self.assertIn(f'ThrowawayDefaults.make("voicehub.server-registry") {memory}', registry)
+        self.assertIn("backend.close()", registry)
+        self.assertIn("throwaway.defaults.checkNothingReachedThePlatform(", registry)
 
     def assertCaught(self, text: str, name: str, subclasses: set = frozenset()) -> None:
         self.assertNotEqual(problems(PROBE, text, subclasses), [], name)

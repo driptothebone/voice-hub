@@ -218,8 +218,11 @@ final class PathTestNetwork {
 /// `.platform`.
 ///
 /// Every speech-server test class that isn't about persistence uses
-/// `.memory` (#16, #21, #29) and checks in `tearDown` that nothing it wrote
-/// reached the platform's preferences (`assertNothingReachedThePlatform`).
+/// `.memory` (#16, #21, #29), and so does the settings registry's (#34).
+/// Each checks, before its suite is removed, that nothing it wrote reached
+/// the platform's preferences (`checkNothingReachedThePlatform`). A bench
+/// in memory (`PairBench`, `PathTestApp`) checks in its own `close()`, so one
+/// closed or replaced before `tearDown` is checked too (#34).
 class TestDefaults: ThrowawayDefaults.Suite {
     enum Storage { case platform, memory }
 
@@ -237,6 +240,10 @@ class TestDefaults: ThrowawayDefaults.Suite {
 
     /// Every key set or removed through this object, in either storage.
     var writtenKeys: [String] { lock.lock(); defer { lock.unlock() }; return written.sorted() }
+
+    /// nil: a key found on the platform fails the test. A test of the check
+    /// itself sets it to collect those keys instead (#34).
+    var reportPlatformWrite: ((String) -> Void)?
 
     private func wrote(_ key: String) { lock.lock(); written.insert(key); lock.unlock() }
 
@@ -366,17 +373,34 @@ final class DropOnce {
     var fired: Bool { lock.lock(); defer { lock.unlock() }; return done }
 }
 
-extension XCTestCase {
-    /// Nothing written through `defaults` is in the platform's preferences
-    /// for its suite, read through another object over the same name (#29):
-    /// the test's preferences lived only in memory. Call it in `tearDown`,
-    /// before the suite is removed (a removed suite is not checked).
-    func assertNothingReachedThePlatform(_ defaults: TestDefaults?, file: StaticString = #filePath, line: UInt = #line) {
-        guard let defaults, !ThrowawayDefaults.isRemoved(defaults.throwawaySuite) else { return }
-        let platform = ThrowawayDefaults.open(defaults.throwawaySuite)
-        for key in defaults.writtenKeys where platform.object(forKey: key) != nil {
-            XCTFail("\(key) went through the platform's preferences", file: file, line: line)
+extension TestDefaults {
+    /// The keys written through this object that the platform's preferences
+    /// have for its suite, read through another object over the same name
+    /// (#29). Empty for a removed suite, which can't be read any more.
+    var keysOnThePlatform: [String] {
+        guard !ThrowawayDefaults.isRemoved(throwawaySuite) else { return [] }
+        let platform = ThrowawayDefaults.open(throwawaySuite)
+        return writtenKeys.filter { platform.object(forKey: $0) != nil }
+    }
+
+    /// Fails the running test for every key of `keysOnThePlatform`: the
+    /// test's preferences were to live only in memory. Call it before the
+    /// suite is removed (a removed suite is not checked). A bench in memory
+    /// calls it in its own `close()` (#34); one opened with `.platform` on
+    /// purpose, to test saving or relaunching, does not.
+    func checkNothingReachedThePlatform(file: StaticString = #filePath, line: UInt = #line) {
+        for key in keysOnThePlatform {
+            if let reportPlatformWrite { reportPlatformWrite(key) } else {
+                XCTFail("\(key) went through the platform's preferences", file: file, line: line)
+            }
         }
+    }
+}
+
+extension XCTestCase {
+    /// `checkNothingReachedThePlatform` for an optional suite (#29).
+    func assertNothingReachedThePlatform(_ defaults: TestDefaults?, file: StaticString = #filePath, line: UInt = #line) {
+        defaults?.checkNothingReachedThePlatform(file: file, line: line)
     }
 }
 
@@ -449,7 +473,10 @@ final class PathTestApp {
                                                            makeID: { "added-1" }))
     }
 
-    func close() {
+    /// Checks that nothing reached the platform's preferences (in memory),
+    /// then removes the suite and the folder (#34). Again: nothing.
+    func close(file: StaticString = #filePath, line: UInt = #line) {
+        if defaults.storage == .memory { defaults.checkNothingReachedThePlatform(file: file, line: line) }
         ThrowawayDefaults.remove(suite)
         try? FileManager.default.removeItem(at: folder)
     }
