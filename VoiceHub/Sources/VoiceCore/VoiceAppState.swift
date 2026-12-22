@@ -1364,6 +1364,9 @@ final class VoiceAppState: ObservableObject {
     func startSpecialKeyMapping(_ system: UserKeyMappingSystem) {
         guard specialKeyMapping == nil else { return }
         specialKeyMapping = SpecialKeyMappingController(system: system, defaults: .standard)
+        // Notes from the last run (#33): kept while a keyboard still refuses
+        // the removal, dropped by this first plan otherwise.
+        specialKeysLeftMapped = MacroBindings.loadSpecialKeysLeftMapped(from: .standard)
         applySpecialKeyMappings()
         saveHotkeyConfig()
         applyMacroRegistrations()
@@ -1408,8 +1411,12 @@ final class VoiceAppState: ObservableObject {
                                            recording: capturingMacro != nil)
         specialKeyPlan = plan
         captureSpecialKeys = capturingMacro == nil ? [:] : plan.recordableKeyCodes
+        let notedBefore = specialKeysLeftMapped
         specialKeysLeftMapped = macroBindings.specialKeysLeftMapped(specialKeysLeftMapped, before: before ?? macroBindings,
-                                                                    stillMapped: plan.stillMapped)
+                                                                    stillMapped: plan.stillMapped, mapped: Set(plan.keys.keys))
+        if specialKeysLeftMapped != notedBefore {
+            MacroBindings.saveSpecialKeysLeftMapped(specialKeysLeftMapped, to: .standard)
+        }
         specialKeysKeptMapped = MacroBindings.specialKeysKeptMapped(plan.stillMapped, leftMapped: specialKeysLeftMapped)
         for (key, problem) in plan.problems.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
             logDiagnostic("Special key \(key.rawValue) not mapped: \(problem)")
@@ -1609,10 +1616,14 @@ final class VoiceAppState: ObservableObject {
             // The key pressed, or the special key Voice Hub mapped it from.
             switch MacroBindings.keyPress(keyCode: UInt32(event.keyCode),
                                           modifiers: Self.carbonModifiers(from: event.modifierFlags),
-                                          listening: captureSpecialKeys) {
+                                          listening: captureSpecialKeys,
+                                          fromJISKeyboard: Self.isJISKeyboard(event)) {
             case .keepListening(let problem):
                 macroCaptureRefusal = nil
                 macroCaptureProblem = problem   // keep listening for a usable one
+            case .refused(let refusal):
+                macroCaptureProblem = nil
+                macroCaptureRefusal = refusal   // a special key with modifiers, or a JIS key (#33)
             case .record(let shortcut) where shortcut.special != nil:
                 chooseSpecialKey(shortcut.special!)   // refused: keeps listening with the reason
             case .record(let shortcut):
@@ -1660,6 +1671,15 @@ final class VoiceAppState: ObservableObject {
             if applySpecialKeyMappings() != nil { saveHotkeyConfig() }
             applyMacroRegistrations()
         }
+    }
+
+    /// Whether a key press came from a Japanese (JIS) keyboard, which has
+    /// keys of its own on the special keys' recording targets (#33): the
+    /// keyboard type the event carries, or the last keyboard used.
+    private static func isJISKeyboard(_ event: NSEvent) -> Bool {
+        let type = event.cgEvent.map { Int16(truncatingIfNeeded: $0.getIntegerValueField(.keyboardEventKeyboardType)) }
+            ?? Int16(LMGetKbdType())
+        return KBGetLayoutType(type) == PhysicalKeyboardLayoutType(kKeyboardJIS)
     }
 
     private static func carbonModifiers(from flags: NSEvent.ModifierFlags) -> UInt32 {

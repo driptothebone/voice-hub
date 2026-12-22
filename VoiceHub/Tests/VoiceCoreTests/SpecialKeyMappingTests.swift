@@ -752,6 +752,48 @@ final class SpecialKeyMappingTests: XCTestCase {
         XCTAssertEqual(controller.apply(wanted: [mic, dnd], busyKeyCodes: []).recordable, [])
     }
 
+    /// #33: what a press of a recording target means while a slot records.
+    /// On a keyboard that is not Japanese, the target can only come from
+    /// the special key: on its own it is that key, and with ⌘, ⌥, ⌃ or ⇧ it
+    /// is refused, never recorded as the target (⌘ + Mic used to save
+    /// ⌘ + keypad comma, which nothing sends once recording ends). On a
+    /// Japanese (JIS) keyboard, which has ¥, ろ and keypad comma of its own,
+    /// it is never the special key: alone it is refused, and with a modifier
+    /// it is the ordinary shortcut it always was.
+    func testARecordingTargetIsTheSpecialKeyAloneOnlyFromAKeyboardThatIsNotJapanese() {
+        let listening = SpecialKeyMapper.plan(wanted: [], current: [Self.keyboard: []], owned: [:], busyKeyCodes: [],
+                                              recording: true).recordableKeyCodes
+        XCTAssertEqual(Set(listening.values), [mic, dnd, spotlight])
+        for key in SpecialKey.allCases {
+            let code = key.recordingTarget.carbonKeyCode
+            XCTAssertEqual(SpecialKeyMapper.recordingPress(keyCode: code, modified: false, listening: listening,
+                                                           fromJISKeyboard: false), .special(key))
+            XCTAssertEqual(SpecialKeyMapper.recordingPress(keyCode: code, modified: true, listening: listening,
+                                                           fromJISKeyboard: false), .specialWithModifiers(key),
+                           "\(key) with a modifier: refused, not recorded as its target")
+            XCTAssertEqual(SpecialKeyMapper.recordingPress(keyCode: code, modified: false, listening: listening,
+                                                           fromJISKeyboard: true), .ambiguousOnJIS,
+                           "\(key): a plain ¥, ろ or keypad comma on a JIS keyboard is never taken for it")
+            XCTAssertEqual(SpecialKeyMapper.recordingPress(keyCode: code, modified: true, listening: listening,
+                                                           fromJISKeyboard: true), .ordinary,
+                           "\(key): ⌘ + a JIS key stays the shortcut it always was")
+            for jis in [false, true] {
+                XCTAssertEqual(SpecialKeyMapper.recordingPress(keyCode: code, modified: false, listening: [:],
+                                                               fromJISKeyboard: jis), .ordinary,
+                               "not sent there for this recording: the key pressed")
+            }
+        }
+        // Only the key Voice Hub sent to that target, and never an F-key.
+        XCTAssertEqual(SpecialKeyMapper.recordingPress(keyCode: spotlight.recordingTarget.carbonKeyCode, modified: false,
+                                                       listening: [spotlight.recordingTarget.carbonKeyCode: mic],
+                                                       fromJISKeyboard: false), .ordinary)
+        for fKey in MappingFunctionKey.allCases {
+            XCTAssertEqual(SpecialKeyMapper.recordingPress(keyCode: fKey.carbonKeyCode, modified: false,
+                                                           listening: [fKey.carbonKeyCode: mic], fromJISKeyboard: false),
+                           .ordinary, fKey.name)
+        }
+    }
+
     /// While a slot records, every special key is sent to its recording
     /// target, assigned or not, so a press reaches the recorder; the assigned
     /// ones keep their F-keys in the plan. A key reusing someone else's
@@ -1109,6 +1151,26 @@ final class SpecialKeyMappingTests: XCTestCase {
         let registry = try body(try read("SettingsRegistry.swift"), from: "private static func shortcut(", to: "\n    }\n")
         XCTAssertTrue(registry.contains("\"warning\": .optional(leftMapped.map { SpecialKeyMessage.stillMapped(shown: $0.titleKey).english })"))
 
+        // #33: a refused reassignment keeps the note (the plan says which
+        // keys landed), and the notes are saved and read back at launch
+        // before the first plan, so a relaunch keeps the warning.
+        XCTAssertTrue(apply.contains("stillMapped: plan.stillMapped, mapped: Set(plan.keys.keys))"))
+        XCTAssertTrue(apply.contains("MacroBindings.saveSpecialKeysLeftMapped(specialKeysLeftMapped, to: .standard)"))
+        let loadNotes = try XCTUnwrap(start.range(of: "specialKeysLeftMapped = MacroBindings.loadSpecialKeysLeftMapped(from: .standard)"))
+        let firstPlan = try XCTUnwrap(start.range(of: "applySpecialKeyMappings()"))
+        XCTAssertLessThan(loadNotes.lowerBound, firstPlan.lowerBound, "read before the first plan filters them")
+        XCTAssertEqual(state.components(separatedBy: "MacroBindings.loadSpecialKeysLeftMapped(").count - 1, 1,
+                       "read at launch only")
+
+        // #33: the recorder says which keyboard a press came from, and shows
+        // a refused special-key press with its reason.
+        let capture = try body(state, from: "func beginMacroCapture(", to: "\n    }\n")
+        XCTAssertTrue(capture.contains("fromJISKeyboard: Self.isJISKeyboard(event)"))
+        XCTAssertTrue(capture.contains("case .refused(let refusal):\n                macroCaptureProblem = nil\n                macroCaptureRefusal = refusal"))
+        let jis = try body(state, from: "private static func isJISKeyboard(", to: "\n    }\n")
+        XCTAssertTrue(jis.contains(".keyboardEventKeyboardType"))
+        XCTAssertTrue(jis.contains("KBGetLayoutType(type) == PhysicalKeyboardLayoutType(kKeyboardJIS)"))
+
         // Review 2: only per-keyboard writes. A write on the event system
         // client replaces every keyboard's own list.
         let hid = try read("HIDUserKeyMapping.swift")
@@ -1128,6 +1190,10 @@ final class SpecialKeyMappingTests: XCTestCase {
                        "Mic key already sends F18 on this Mac, and another key mapping sends that key too.")
         XCTAssertEqual(SpecialKeyMessage.stillMapped(shown: "Mic key").english,
                        "Mic key did not get its macOS function back on every keyboard: a keyboard kept Voice Hub's key mapping. Voice Hub tries again when a shortcut or keyboard changes, or when it opens.")
+        XCTAssertEqual(SpecialKeyMessage.withModifiers(shown: "Mic key").english,
+                       "Mic key is a one-press key. Press it on its own, without ⌘, ⌥, ⌃ or ⇧.")
+        XCTAssertEqual(SpecialKeyMessage.chooseOnJISKeyboard.english,
+                       "Add ⌘, ⌥ or ⌃. On a Japanese keyboard, choose the Mic, Do Not Disturb or Spotlight key under Special key.")
         for problem in [SpecialKeyProblem.noFreeKey, .remappedElsewhere, .sendsKeyInUse(.f13), .sendsSharedKey(.f13), .unavailable] {
             let message = SpecialKeyMessage.problem(problem, shown: "Spotlight key", usedBy: "Stop speech").english
             XCTAssertTrue(message.contains("Spotlight key"), message)
@@ -1152,6 +1218,8 @@ final class SpecialKeyMappingTests: XCTestCase {
         }
         keys.append(SpecialKeyMessage.alsoUsed("", by: "").format)
         keys.append(SpecialKeyMessage.stillMapped(shown: "").format)
+        keys.append(SpecialKeyMessage.withModifiers(shown: "").format)
+        keys.append(SpecialKeyMessage.chooseOnJISKeyboard.format)
         keys += ["Special key", "Choose a key",
                  "For the Mic, Do Not Disturb or Spotlight key, click a slot, then press the key (or choose it under Special key). While such a key is assigned, its macOS function does not work. It works again when you clear the shortcut or quit Voice Hub."]
         for key in keys {
