@@ -325,6 +325,7 @@ scripts/tests/test_cli_docs.py
 scripts/tests/test_cli_parity.py
 docs/RELEASE-NOTES-1.6.31.md
 docs/RELEASE-NOTES-1.6.65.md
+docs/RELEASE-NOTES-1.6.66.md
 docs/RELEASE-NOTES-NEXT.md
 VoiceHub/Sources/VoiceCore/RecentTranscriptsPanel.swift
 VoiceHub/Tests/VoiceCoreTests/RecentPanelTests.swift

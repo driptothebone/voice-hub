@@ -1,4 +1,4 @@
-# Voice Hub 1.6.65
+# Voice Hub 1.6.66
 
 For Apple-silicon Macs running macOS 14 or later.
 
