@@ -773,8 +773,10 @@ final class FakeSettingsBackend: SettingsBackend {
             specialKeyRemovalsKept.contains($0) && !macroBindings.specialKeys.contains($0)
                 && (before.specialKeys.contains($0) || specialKeysLeftMapped[$0] != nil)
         }
+        // A failed write returned above, so every assigned key landed.
         specialKeysLeftMapped = macroBindings.specialKeysLeftMapped(specialKeysLeftMapped, before: before,
-                                                                    stillMapped: stillMapped)
+                                                                    stillMapped: stillMapped,
+                                                                    mapped: Set(macroBindings.specialKeys))
         return nil
     }
 

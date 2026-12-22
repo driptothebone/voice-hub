@@ -308,6 +308,8 @@
 "Voice Hub could not change the key mapping for %@." = "Voice Hub could not change the key mapping for %@.";
 "%@ already sends %@ on this Mac, and another key mapping sends that key too." = "%@ already sends %@ on this Mac, and another key mapping sends that key too.";
 "%@ did not get its macOS function back on every keyboard: a keyboard kept Voice Hub's key mapping. Voice Hub tries again when a shortcut or keyboard changes, or when it opens." = "%@ did not get its macOS function back on every keyboard: a keyboard kept Voice Hub's key mapping. Voice Hub tries again when a shortcut or keyboard changes, or when it opens.";
+"%@ is a one-press key. Press it on its own, without ⌘, ⌥, ⌃ or ⇧." = "%@ is a one-press key. Press it on its own, without ⌘, ⌥, ⌃ or ⇧.";
+"Add ⌘, ⌥ or ⌃. On a Japanese keyboard, choose the Mic, Do Not Disturb or Spotlight key under Special key." = "Add ⌘, ⌥ or ⌃. On a Japanese keyboard, choose the Mic, Do Not Disturb or Spotlight key under Special key.";
 "For the Mic, Do Not Disturb or Spotlight key, click a slot, then press the key (or choose it under Special key). While such a key is assigned, its macOS function does not work. It works again when you clear the shortcut or quit Voice Hub." = "For the Mic, Do Not Disturb or Spotlight key, click a slot, then press the key (or choose it under Special key). While such a key is assigned, its macOS function does not work. It works again when you clear the shortcut or quit Voice Hub.";
 "Choose a key" = "Choose a key";
 
