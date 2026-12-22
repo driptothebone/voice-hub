@@ -147,7 +147,7 @@ App version, engines, dictation and playback state, and network access at a glan
 
 ```json
 {"ok": true,
- "app": {"version": "1.6.65", "build": "1.6.65", "pid": 4242},
+ "app": {"version": "1.6.66", "build": "1.6.66", "pid": 4242},
  "engines": {"whisper": {"enabled": true, "ready": true, "model": "large-v3",
                          "model_installed": true, "language": "en"},
              "kokoro": {"enabled": true, "ready": true, "selected": true, "voice": "River"},
@@ -447,7 +447,7 @@ The switches are the same as `settings set network.*`. A change can restart the 
  "tailscale": {"switch": true, "open": true, "reason": "open", "addresses": ["100.64.0.5"],
                "dns_name": "studio-mac.example.ts.net"},
  "keys": {"active": 1, "total": 2},
- "server": {"id": "6f1c2b3a-5d4e-4f60-8a7b-9c0d1e2f3a4b", "name": "studio-mac", "platform": "macos", "version": "1.6.65"},
+ "server": {"id": "6f1c2b3a-5d4e-4f60-8a7b-9c0d1e2f3a4b", "name": "studio-mac", "platform": "macos", "version": "1.6.66"},
  "devices": [{"id": "3f9a1c2e", "name": "my-macbook", "scopes": ["stt", "tts"], "expires_at": null,
               "last_used_at": "2026-10-03T18:00:00Z", "last_client": "tailscale"}],
  "pairing": null}
@@ -540,7 +540,7 @@ voice-hub pair --cancel
  "pairing": {"client": "laptop", "code": "K7QM-2XFD",
              "link": "voicehub://pair?code=K7QM-2XFD&id=6f1c…&name=speech-box&platform=macos&port=8788&a=192.0.2.10&a=100.64.0.5",
              "expires_at": "2026-11-15T18:05:00Z", "replaces": false,
-             "server": {"id": "6f1c…", "name": "speech-box", "platform": "macos", "version": "1.6.65"},
+             "server": {"id": "6f1c…", "name": "speech-box", "platform": "macos", "version": "1.6.66"},
              "port": 8788,
              "addresses": [{"network": "lan", "address": "192.0.2.10"}, {"network": "tailscale", "address": "100.64.0.5"}]}}
 ```
@@ -652,7 +652,7 @@ voice-hub app info
 - `info`:
 
 ```json
-{"ok": true, "app": "Voice Hub", "version": "1.6.65", "build": "1.6.65",
+{"ok": true, "app": "Voice Hub", "version": "1.6.66", "build": "1.6.66",
  "bundle_id": "com.driptothebone.voicehub", "pid": 4242, "control_protocol": 1}
 ```
 
@@ -682,13 +682,13 @@ voice-hub update check [--open]
 This is the same check as **Settings → About → Check for Updates**. Voice Hub checks GitHub for updates only when you run this command or click the button, and it never downloads or installs anything: an available update is a link to its release page.
 
 ```json
-{"ok": true, "outcome": "update_available", "checked": true, "current": "1.6.65",
+{"ok": true, "outcome": "update_available", "checked": true, "current": "1.6.66",
  "latest": "1.7.0", "page": "https://github.com/driptothebone/voice-hub/releases/tag/v1.7.0",
  "message": "Version 1.7.0 is available."}
 ```
 
 - `outcome` is `up_to_date`, `update_available` (with `latest` and `page`), `no_published_release` or `local_build`. `checked` says whether GitHub was asked.
-- A build with a bundle ID other than `com.driptothebone.voicehub` is updated from source, so it answers at once without contacting GitHub: `{"ok": true, "outcome": "local_build", "checked": false, "current": "1.6.65", "bundle_id": "com.example.voicehub", "message": "This is a local build. It is updated from source, not from GitHub releases."}`.
+- A build with a bundle ID other than `com.driptothebone.voicehub` is updated from source, so it answers at once without contacting GitHub: `{"ok": true, "outcome": "local_build", "checked": false, "current": "1.6.66", "bundle_id": "com.example.voicehub", "message": "This is a local build. It is updated from source, not from GitHub releases."}`.
 - If GitHub cannot be reached, the command exits 1 with the hint to try again later.
 
 ### doctor
@@ -701,7 +701,7 @@ Checks everything a person may need to fix: macOS approvals, models, network acc
 
 ```json
 {"ok": true,
- "app": {"version": "1.6.65", "build": "1.6.65", "bundle_id": "com.driptothebone.voicehub", "running": true},
+ "app": {"version": "1.6.66", "build": "1.6.66", "bundle_id": "com.driptothebone.voicehub", "running": true},
  "permissions": {
    "microphone": {"status": "not_determined",
                   "action": "Start a dictation (voice-hub dictation start, or the dictation shortcut) and click Allow when macOS asks"},

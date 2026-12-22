@@ -40,7 +40,7 @@ class PublicTreeAuditTests(unittest.TestCase):
         root = base / "candidate"
         root.mkdir()
         (root / "pyproject.toml").write_text(
-            '[project]\nversion = "1.6.65"\nlicense = "MIT"\n', encoding="utf-8")
+            '[project]\nversion = "1.6.66"\nlicense = "MIT"\n', encoding="utf-8")
         for name, content in files.items():
             path = root / name
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -74,7 +74,7 @@ class PublicTreeAuditTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             (root / "pyproject.toml").write_text(
-                '[project]\nversion = "1.6.65"\nlicense = "MIT"\n',
+                '[project]\nversion = "1.6.66"\nlicense = "MIT"\n',
                 encoding="utf-8",
             )
             target = "/" + "Users/example/private-model.bin"
@@ -228,7 +228,7 @@ class PublicTreeAuditTests(unittest.TestCase):
 
     def test_pyproject_that_mentions_linux_fails(self) -> None:
         result = self.run_audit({"pyproject.toml": (
-            '[project]\nname = "voicehub-linux"\nversion = "1.6.65"\nlicense = "MIT"\n'
+            '[project]\nname = "voicehub-linux"\nversion = "1.6.66"\nlicense = "MIT"\n'
         )})
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("macOS release only", result.stdout)
@@ -256,7 +256,7 @@ class PublicTreeAuditTests(unittest.TestCase):
             with self.subTest(address=address), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)
                 (root / "pyproject.toml").write_text(
-                    '[project]\nversion = "1.6.65"\nlicense = "MIT"\n',
+                    '[project]\nversion = "1.6.66"\nlicense = "MIT"\n',
                     encoding="utf-8",
                 )
                 target = root / address / "model"
@@ -723,7 +723,7 @@ class PublicSnapshotExportTests(unittest.TestCase):
         for name in ("audit-public-tree.py", "export-public-snapshot.sh"):
             shutil.copy2(REPOSITORY_ROOT / "scripts" / name, root / "scripts" / name)
         (root / "pyproject.toml").write_text(
-            '[project]\nversion = "1.6.65"\nlicense = "MIT"\n', encoding="utf-8"
+            '[project]\nversion = "1.6.66"\nlicense = "MIT"\n', encoding="utf-8"
         )
         (root / "README.md").write_text("public snapshot\n", encoding="utf-8")
         (root / "VoiceHub").mkdir()
@@ -989,7 +989,7 @@ class ContractTestScriptTests(unittest.TestCase):
     SERVER_ID = "6f1c2b3a-5d4e-4f60-8a7b-9c0d1e2f3a4b"
 
     def server_info(self, key) -> dict:
-        return {"id": self.SERVER_ID, "name": "speech-box", "platform": "linux", "version": "1.6.65", "port": 8788,
+        return {"id": self.SERVER_ID, "name": "speech-box", "platform": "linux", "version": "1.6.66", "port": 8788,
                 "addresses": [{"network": "lan", "address": "192.0.2.10", "open": True},
                               {"network": "tailscale", "address": "100.64.0.5", "open": False,
                                "reason": "switch_off", "dns_name": "speech-box.example.ts.net"}],

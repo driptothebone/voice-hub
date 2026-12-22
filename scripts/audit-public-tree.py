@@ -400,8 +400,8 @@ def main() -> int:
                         failures.append(f"{relative}:{line_no}: personal email (masked)")
 
     pyproject = (root / "pyproject.toml").read_text(encoding="utf-8")
-    if 'version = "1.6.65"' not in pyproject:
-        failures.append("pyproject.toml must publish version 1.6.65")
+    if 'version = "1.6.66"' not in pyproject:
+        failures.append("pyproject.toml must publish version 1.6.66")
     if not re.search(r'(?m)^license\s*=\s*"MIT"\s*$', pyproject):
         failures.append("pyproject.toml must declare the MIT project license")
     if re.search(r"(?i)linux", pyproject):
@@ -413,8 +413,8 @@ def main() -> int:
             app_info = plistlib.load(handle)
         if app_info.get("CFBundleIdentifier") != "com.driptothebone.voicehub":
             failures.append("macOS source bundle identifier must be com.driptothebone.voicehub")
-        if (app_info.get("CFBundleShortVersionString"), app_info.get("CFBundleVersion")) != ("1.6.65", "1.6.65"):
-            failures.append("macOS source bundle version must be 1.6.65")
+        if (app_info.get("CFBundleShortVersionString"), app_info.get("CFBundleVersion")) != ("1.6.66", "1.6.66"):
+            failures.append("macOS source bundle version must be 1.6.66")
 
     model_manifest_path = root / "scripts/model-manifest.json"
     if model_manifest_path.is_file():

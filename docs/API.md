@@ -188,8 +188,8 @@ Example:
 {
   "status": "ok",
   "app": "Voice Hub",
-  "version": "1.6.65",
-  "build": "1.6.65",
+  "version": "1.6.66",
+  "build": "1.6.66",
   "whisper": true,
   "kokoro": true,
   "piper": false,
@@ -215,7 +215,7 @@ Authorization: Bearer <key>
 Who this server is and where it can be reached, for a paired device. Any active key will do, with either scope; without one the answer is `401` (`403 missing_scope` for a key with no scope), as for every route that needs a key. On this machine with **Require a key from this Mac too** off, the keyless local caller is let in as everywhere else, and `key` is then `null`.
 
 ```json
-{"id": "6f1c2b3a-5d4e-4f60-8a7b-9c0d1e2f3a4b", "name": "studio-mac", "platform": "macos", "version": "1.6.65", "port": 8788,
+{"id": "6f1c2b3a-5d4e-4f60-8a7b-9c0d1e2f3a4b", "name": "studio-mac", "platform": "macos", "version": "1.6.66", "port": 8788,
  "addresses": [{"network": "lan", "address": "192.0.2.10", "open": true},
                {"network": "tailscale", "address": "100.64.0.5", "dns_name": "studio-mac.example.ts.net",
                 "open": false, "reason": "switch_off"}],
