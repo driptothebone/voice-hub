@@ -73,6 +73,9 @@ enum MacroKeyPress: Equatable {
     case record(HotkeyConfig)
     /// Refuse it and keep listening.
     case keepListening(MacroShortcutProblem)
+    /// Refuse a press of a special key's recording target and keep
+    /// listening, with the reason (#33).
+    case refused(SpecialKeyMessage)
 }
 
 struct MacroBindings: Equatable {
@@ -206,9 +209,18 @@ struct MacroBindings: Equatable {
     /// earlier changes) plus every key that left a slot between `before` and
     /// these bindings, kept only while `stillMapped` names the key. Settings
     /// and the CLI report each one on that slot.
+    ///
+    /// A noted key this change assigns to a slot again, whose mapping did not
+    /// land (not in `mapped`), keeps its note (#33): the assignment is about
+    /// to be refused and rolled back, and the plan made for it never names
+    /// the key in `stillMapped` (it is wanted there), though nothing took the
+    /// kept entry out. The rollback's plan then decides, as for any change.
     func specialKeysLeftMapped(_ noted: [SpecialKey: MacroSlot], before: MacroBindings,
-                               stillMapped: [SpecialKey]) -> [SpecialKey: MacroSlot] {
-        var out = noted.filter { stillMapped.contains($0.key) }
+                               stillMapped: [SpecialKey], mapped: Set<SpecialKey>) -> [SpecialKey: MacroSlot] {
+        func assignedAgain(_ key: SpecialKey) -> Bool {
+            !mapped.contains(key) && specialKeys.contains(key) && !before.specialKeys.contains(key)
+        }
+        var out = noted.filter { stillMapped.contains($0.key) || assignedAgain($0.key) }
         for slot in MacroSlot.all {
             guard let key = before.shortcut(slot)?.special, shortcut(slot)?.special != key,
                   stillMapped.contains(key) else { continue }
@@ -229,6 +241,42 @@ struct MacroBindings: Equatable {
         return copy
     }
 
+    /// Where `specialKeysLeftMapped` is kept between launches (#33): a
+    /// keyboard that still refuses the removal after a relaunch keeps the
+    /// warning on the slot the key left. The first plan after launch drops
+    /// every note the record no longer names (another boot voids it).
+    static let leftMappedDefaultsKey = "macros.specialKeysLeftMapped"
+
+    private struct StoredNote: Codable {
+        var key: String
+        var action: String
+        var index: Int
+    }
+
+    /// The saved notes. An unreadable list, or a note naming a key, action
+    /// or slot this build does not know, is left out.
+    static func loadSpecialKeysLeftMapped(from defaults: UserDefaults) -> [SpecialKey: MacroSlot] {
+        guard let data = defaults.data(forKey: leftMappedDefaultsKey),
+              let stored = try? JSONDecoder().decode([StoredNote].self, from: data) else { return [:] }
+        var out: [SpecialKey: MacroSlot] = [:]
+        for note in stored {
+            guard let key = SpecialKey(rawValue: note.key), let action = MacroAction(rawValue: note.action),
+                  (0..<slotCount).contains(note.index) else { continue }
+            out[key] = MacroSlot(action, note.index)
+        }
+        return out
+    }
+
+    static func saveSpecialKeysLeftMapped(_ notes: [SpecialKey: MacroSlot], to defaults: UserDefaults) {
+        guard !notes.isEmpty else {
+            defaults.removeObject(forKey: leftMappedDefaultsKey)
+            return
+        }
+        let stored = notes.sorted { $0.key.rawValue < $1.key.rawValue }
+            .map { StoredNote(key: $0.key.rawValue, action: $0.value.action.rawValue, index: $0.value.index) }
+        if let data = try? JSONEncoder().encode(stored) { defaults.set(data, forKey: leftMappedDefaultsKey) }
+    }
+
     /// Plain typing keys and standard macOS shortcuts would hijack normal use
     /// in every app, so they are refused when recorded.
     static func problem(with shortcut: HotkeyConfig) -> MacroShortcutProblem? {
@@ -247,22 +295,34 @@ struct MacroBindings: Equatable {
     ///
     /// A special key (#6) sends no key code, so while a slot records, Voice
     /// Hub sends each special key it can to its recording target
-    /// (`listening`, from `SpecialKeyMappingPlan.recordableKeyCodes`). Only
-    /// an unmodified press of that target is the special key: the recorder
-    /// refuses a target pressed alone, so no press that could be recorded
-    /// before changes meaning, and with ⌘, ⌥ or ⌃ it stays the ordinary
-    /// shortcut it always was. The special key is recorded without the
-    /// target's key code (its F-key comes from the mapping, never from here).
+    /// (`listening`, from `SpecialKeyMappingPlan.recordableKeyCodes`). What a
+    /// press of a target means is `SpecialKeyMapper.recordingPress` (#33):
+    /// on its own it is the special key, and with ⌘, ⌥, ⌃ or ⇧ it is refused,
+    /// never saved as the target, which nothing sends once recording ends.
+    /// A press from a Japanese (JIS) keyboard (`fromJISKeyboard`), which has
+    /// keys of its own on the targets, is never taken for a special key: on
+    /// its own it is refused (pointing at the Special key menu), and with
+    /// ⌘, ⌥ or ⌃ it stays the ordinary shortcut it always was. The special
+    /// key is recorded without the target's key code (its F-key comes from
+    /// the mapping, never from here).
     ///
     /// Every other press records exactly the key pressed. An F1–F20 press is
     /// always that F-key, whatever `listening` says: a real F-key, a mouse
     /// button sending one, or an F-key someone else's mapping sends a special
     /// key to (the `hidutil` workaround) all look the same.
-    static func keyPress(keyCode: UInt32, modifiers: UInt32,
-                         listening: [UInt32: SpecialKey] = [:]) -> MacroKeyPress {
+    static func keyPress(keyCode: UInt32, modifiers: UInt32, listening: [UInt32: SpecialKey] = [:],
+                         fromJISKeyboard: Bool = false) -> MacroKeyPress {
         let held = modifiers & UInt32(cmdKey | optionKey | controlKey | shiftKey)
-        if held == 0, let special = listening[keyCode], special.recordingTarget.carbonKeyCode == keyCode {
-            return .record(.special(special))
+        switch SpecialKeyMapper.recordingPress(keyCode: keyCode, modified: held != 0, listening: listening,
+                                               fromJISKeyboard: fromJISKeyboard) {
+        case .special(let key):
+            return .record(.special(key))
+        case .specialWithModifiers(let key):
+            return .refused(.withModifiers(shown: key.titleKey))
+        case .ambiguousOnJIS:
+            return .refused(.chooseOnJISKeyboard)
+        case .ordinary:
+            break
         }
         let shortcut = HotkeyConfig(keyCode: keyCode, modifiers: modifiers)
         if let problem = problem(with: shortcut) { return .keepListening(problem) }

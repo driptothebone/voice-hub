@@ -104,10 +104,10 @@ enum SpecialKey: String, CaseIterable, Codable {
 /// 0x87 → 0x5E, 0x89 → 0x5D, matching `kVK_JIS_KeypadComma`,
 /// `kVK_JIS_Underscore` and `kVK_JIS_Yen`). They exist only on Japanese
 /// (JIS) keyboards, and the recorder refuses them without ⌘, ⌥ or ⌃
-/// (`MacroBindings.problem(with:)`), so only an unmodified press of one is
-/// taken for a special key, and nothing that could be recorded before
-/// changes meaning. Keypad = and keypad Clear are left out: every Apple
-/// numeric keypad has them.
+/// (`MacroBindings.problem(with:)`). A press of one from a JIS keyboard is
+/// never taken for a special key, so nothing that could be recorded before
+/// changes meaning (`SpecialKeyMapper.recordingPress`, #33). Keypad = and
+/// keypad Clear are left out: every Apple numeric keypad has them.
 enum RecordingTargetKey: CaseIterable {
     /// Keypad comma (Keyboard page 0x07, usage 0x85).
     case keypadComma
@@ -133,6 +133,44 @@ enum RecordingTargetKey: CaseIterable {
         case .international1: return 0x5E
         case .international3: return 0x5D
         }
+    }
+}
+
+/// What a press of a key code means while a slot records (#6, #33).
+enum RecordingPress: Equatable {
+    /// Not a recording target Voice Hub sent a special key to: the key
+    /// pressed, recorded or refused by the usual rules.
+    case ordinary
+    /// The special key Voice Hub sent to this target, pressed on its own.
+    case special(SpecialKey)
+    /// That special key pressed with ⌘, ⌥, ⌃ or ⇧. Refused: a special key
+    /// is one key on its own, and the chord would hold the recording
+    /// target, which nothing sends once recording ends.
+    case specialWithModifiers(SpecialKey)
+    /// A recording target pressed on its own on a Japanese (JIS) keyboard,
+    /// which has a key of its own on that code (¥, ろ, keypad comma), so
+    /// the press cannot be told from the special key. Refused, as such a
+    /// plain key always was, pointing at the Special key menu.
+    case ambiguousOnJIS
+}
+
+extension SpecialKeyMapper {
+    /// What a press means while a slot records. `listening`: the recording
+    /// targets Voice Hub sent a special key to for this recording
+    /// (`SpecialKeyMappingPlan.recordableKeyCodes`). `modified`: ⌘, ⌥, ⌃ or
+    /// ⇧ is held. `fromJISKeyboard`: the press came from a Japanese (JIS)
+    /// keyboard, the only kind with keys of its own on the targets.
+    ///
+    /// On any other keyboard a target can only come from the special key,
+    /// so it is that key, and with a modifier it is refused, never recorded
+    /// as the target (#33). On a JIS keyboard it may be the physical key: on
+    /// its own it is refused (as a plain key always was), and with ⌘, ⌥ or
+    /// ⌃ it stays the ordinary shortcut it was before special keys existed.
+    static func recordingPress(keyCode: UInt32, modified: Bool, listening: [UInt32: SpecialKey],
+                               fromJISKeyboard: Bool) -> RecordingPress {
+        guard let key = listening[keyCode], key.recordingTarget.carbonKeyCode == keyCode else { return .ordinary }
+        if fromJISKeyboard { return modified ? .ordinary : .ambiguousOnJIS }
+        return modified ? .specialWithModifiers(key) : .special(key)
     }
 }
 
@@ -696,4 +734,15 @@ struct SpecialKeyMessage: Equatable {
         SpecialKeyMessage(format: "%@ did not get its macOS function back on every keyboard: a keyboard kept Voice Hub's key mapping. Voice Hub tries again when a shortcut or keyboard changes, or when it opens.",
                           args: [shown])
     }
+
+    /// A special key pressed with ⌘, ⌥, ⌃ or ⇧ while a slot records (#33).
+    static func withModifiers(shown: String) -> SpecialKeyMessage {
+        SpecialKeyMessage(format: "%@ is a one-press key. Press it on its own, without ⌘, ⌥, ⌃ or ⇧.", args: [shown])
+    }
+
+    /// A recording target pressed on its own on a Japanese (JIS) keyboard,
+    /// where it may be a key of that keyboard (#33).
+    static let chooseOnJISKeyboard = SpecialKeyMessage(
+        format: "Add ⌘, ⌥ or ⌃. On a Japanese keyboard, choose the Mic, Do Not Disturb or Spotlight key under Special key.",
+        args: [])
 }
