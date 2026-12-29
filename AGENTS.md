@@ -17,3 +17,12 @@ The person you work with often reads on a phone, between other things, with no c
   - `⏳ Not done: <what is left, in a few words>`
   - `❓ Waiting on you: <the one question>`
 
+## Heavy work on the owner's computers
+
+Only for computers that have the command `machines`. Skip this anywhere else.
+
+- **Heavy build on the Mac mini** (Xcode, Swift, signing): put `mac-run --disk N --` in front. N is how many GB it needs while building. Builds run one after the other. When it refuses because the disk is too full, remove your project's own old build output, nothing else. In this project that means only the approved cleanup in [docs/BUILD-STORAGE.md](docs/BUILD-STORAGE.md).
+- **Heavy command on a Linux computer** (keeps several cores busy for more than half a minute: builds, full test runs, renders): it has a queue too. `machines setup` prints the command and its rules; they are not repeated here because this repository is public.
+- While it waits, let it wait: use a long timeout or run it in the background. Never go around it because it is busy.
+- **Need a simulator, phone, engine, model or other big tool?** Run `machines <name>` before you install one. It says which computer has it and how busy that is. "Unknown" or "not on the list" means ask the owner.
+- Heavy commands here: `mac-run --disk 8 -- python3 scripts/bounded_build.py run` (the managed build; its approval rules still apply) and, in `VoiceHub/`, `mac-run --disk 10 -- swift test`
