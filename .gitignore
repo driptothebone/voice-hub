@@ -27,3 +27,7 @@ Models/
 models/
 VoiceHub_HOME/
 corresponding-source/
+
+# Private notes for agents on one computer; AGENTS.md is the public file.
+AGENTS.local.md
+CLAUDE.local.md
