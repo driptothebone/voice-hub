@@ -1,8 +1,10 @@
 # Instructions for agents
 
-Part 1 is for setting up voice-hub for a user. Part 2 is for changing the code in this repository.
+## First step, in every session
 
-If `AGENTS.local.md` exists next to this file, read it before you start. It holds private notes for this computer and is never committed. It adds to this file, and wins where the two differ.
+Run `cat AGENTS.local.md` before you answer or do anything else, also for a small question. It has rules for this computer that you can't guess from this file, and they win where the two differ. No such file? Then carry on. Git ignores it, so never commit it.
+
+Part 1 is for setting up voice-hub for a user. Part 2 is for changing the code in this repository.
 
 ## Part 1 — Set up or use voice-hub
 
