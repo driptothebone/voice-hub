@@ -1,29 +1,36 @@
 # Instructions for agents
 
-For how work is tracked (issues, labels, pull requests, releases), see [CONTRIBUTING.md](CONTRIBUTING.md).
+Part 1 is for setting up voice-hub for a user. Part 2 is for changing the code in this repository.
 
-## In every session
+If `AGENTS.local.md` exists next to this file, read it before you start. It holds private notes for this computer and is never committed. It adds to this file, and wins where the two differ.
 
-The person you work with often reads on a phone, between other things, with no context. They need to see at a glance where the work stands.
+## Part 1 — Set up or use voice-hub
 
-- A session works on one GitHub issue. Read the issue, its comments and any linked PR or review first, then do the research you need before proposing anything.
-- Lead with the answer in plain words: what is wrong, what you found, and the fix you recommend, or the one choice you need from them. Leave out file paths, test names and history unless they ask.
-- In an interactive session, make no edits until the person says go.
-- Check a doubt before you raise it. For example, if CI runs the full test suite, green CI on the pushed head already proves the suite passed.
-- Genuinely separate work you find becomes its own issue, not part of this PR.
-- End every reply with exactly one status line, as the very last line:
-  - `✅ PR #N ready to review`: pushed and marked ready for review on GitHub. CI and review run after that; you don't wait for them.
-  - `✅ Nothing left here: <why, in a few words>`: merged, closed or handed off; the session can be closed.
-  - `⏳ Not done: <what is left, in a few words>`
-  - `❓ Waiting on you: <the one question>`
+Follow [docs/AGENT-SETUP.md](docs/AGENT-SETUP.md). It covers the download and its checks, the speech models, the macOS approvals only a person can give, settings, and connecting another agent or device.
 
-## Heavy work on the owner's computers
+The app comes with the `voice-hub` command, which can see and change everything the app can. Start with `voice-hub doctor` and `voice-hub status --json`. Ask the user before you download a model, open network access, create a key or pass `--yes`. Full reference: [docs/CLI.md](docs/CLI.md).
 
-Only for computers that have the command `machines`. Skip this anywhere else.
+## Part 2 — Change the code
 
-- **Heavy build on the Mac mini** (Xcode, Swift, signing): put `mac-run --disk N --` in front. N is how many GB it needs while building. Builds run one after the other. When it refuses because the disk is too full, remove your project's own old build output, nothing else. In this project that means only the approved cleanup in [docs/BUILD-STORAGE.md](docs/BUILD-STORAGE.md).
-- **Heavy command on a Linux computer** (keeps several cores busy for more than half a minute: builds, full test runs, renders): it has a queue too. `machines setup` prints the command and its rules; they are not repeated here because this repository is public. Add `--project <name>` when starting it over SSH outside a T3 thread.
-- Run heavy commands in the background or with a long timeout. When the Linux queue says there is no room soon, tell the owner in this thread what takes the room and ask what to do, then carry on with work that needs no heavy command.
-- If nobody answers, leave the job in the queue. Never go around the queue, stop someone else's job, or change the priority (`machines priority` is read-only for agents; only the owner changes it).
-- **Need a simulator, phone, engine, model or other big tool?** Run `machines <name>` before you install one. It says which computer has it and how busy that is. "Unknown" or "not on the list" means ask the owner.
-- Heavy commands here: `mac-run --disk 8 -- python3 scripts/bounded_build.py run` (the managed build; its approval rules still apply) and, in `VoiceHub/`, `mac-run --disk 10 -- swift test`
+Work is tracked in GitHub issues. [CONTRIBUTING.md](CONTRIBUTING.md) covers issues, labels, pull requests, the checks to run and the rules for the API, keys and models. Do not add session logs or progress notes to the repository.
+
+### Where things are
+
+- `VoiceHub/`: the Swift package with the macOS app, the `voice-hub` command and the Linux server. Shared logic is in `VoiceHub/Sources/VoiceCore`, tests are in `VoiceHub/Tests`.
+- `scripts/`: model downloads, builds, release checks and their tests in `scripts/tests`.
+- `linux/`: the experimental Linux server, see [linux/README.md](linux/README.md).
+- `docs/`: start with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+### Build and test
+
+```sh
+(cd VoiceHub && swift test)
+python3 scripts/audit-public-tree.py
+python3 -m unittest discover -s scripts/tests
+```
+
+To build the app, see [Build from source](README.md#build-from-source). [docs/BUILD-STORAGE.md](docs/BUILD-STORAGE.md) covers the managed build: never bypass its low-space refusal, and remove its output only the way that page describes.
+
+- Building is not permission to install, replace the installed app, publish or clean up. Ask each time.
+- Tests never use the user's real settings, history, keys or models.
+- `SOURCE-MANIFEST.sha256` lists the checksum of every public file. Update the line of each file you change, or the audit fails.
